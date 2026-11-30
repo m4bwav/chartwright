@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.5.1 (2026-11-29)
+
+- New `dev/build_directory.py` writes `directory/`, the copy submitted to the Claude plugin directory: skills and `kb/` filtered to Markdown, text, JSON, YAML and raster images, without AGENTS.md or CLAUDE.md, plus the manifest (description says the CLI is in the GitHub repository), icon, LICENSE and a README note. The directory refuses scripts and other file types from unverified organizations, so `scripts/cw.py`, tests, examples and evals stay in the full repository. Fails over 512 files or a file over 250 KB. `.gitignore` keeps the directory icon. Rebuild after changing skills or kb.
+
 ## 1.5.0 (2026-11-21)
 
 - `cw.py lint` gains ten warnings from round 7 books (Few 2006, Knaflic 2015, Cairo 2019, Abbott 2024): `missing-chart-title`, `secondary-axis`, `meaningless-zero`, `endpoint-only-line`, `uneven-time-intervals`, `band-no-coverage`, `heatmap-no-key`, `highlight-too-much`, `adjacent-contrast`, `text-contrast`. Several specs or `--dashboard` lint each panel and add `colour-drift`, `colour-collision` and `mixed-media`. `cw.py data` reports blank strings, mixed types, bad dates, duplicate keys and fallback values (Dale 2016; `--strict` exits 1 on bad dates or duplicates). Hand-written D3 notes in build-and-verify. The no-dual-axes rule stays despite Few. Details: `skills/chartwright/CHANGELOG.md` C-20261121-1.
