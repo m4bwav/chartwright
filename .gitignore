@@ -7,3 +7,4 @@ __pycache__/
 !kb/**/*.svg
 examples/out/
 evals/results/
+!directory/.claude-plugin/icon.png

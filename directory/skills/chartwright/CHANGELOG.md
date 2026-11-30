@@ -1,0 +1,130 @@
+# Changelog: chartwright
+
+Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with the reason. Reasons cite findings in [RESEARCH.md](RESEARCH.md) (`R-`), lessons in [LEARNINGS.md](LEARNINGS.md) (`L-`), and test runs in [TESTS.md](TESTS.md) (`T-`). State in `evergreen.json`. Protocol: the installed evergreen plugin (`protocol: "plugin"` in evergreen.json).
+
+Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
+
+### C-20261121-1 · 2026-11-21 · Round 7 book rules (Few 2006, Knaflic 2015, Cairo 2019, Abbott 2024, Dale 2016): ten lint warnings, a dashboard lint mode, a data report
+- because: user request (book batch round 7, track 58)
+- files: scripts/cw.py (lint_round7, lint_dashboard, lint --dashboard and several specs, data_checks), tests/test_cw.py (Round7Tests), tests/fixtures/lint (9 bad, 6 good), tests/fixtures/dirty.csv, references/build-and-verify.md (Build 1, Verify lint line, Hand-written D3), SKILL.md (Step 2), kb/rules/selection.md (meaningless zero, Few's dual-axis exception not adopted)
+- All new checks are warnings. They stayed quiet on every existing fixture, but the thresholds are the readers' or authors' rules of thumb. `CW data` adds a `warnings` list; with `--strict` it exits 1 on bad dates or duplicate keys.
+
+### C-20261120-1 · 2026-11-20 · Book rules from Cairo 2013, Knaflic et al. 2024 and Engebretsen and Kennedy 2020: nine lint warnings, two pick cautions, three build flags
+- because: user request (book batch 2026-11-20); R-20261120-1
+- files: scripts/cw.py (lint_book_rules, pick_cautions, build --source/--forecast-from/--highlight-latest, column sort, small-multiples bars), tests/test_cw.py (five tests), tests/fixtures/lint/ (10 good, 9 bad specs), kb/rules/selection.md (sections 1, 2, 4, 6), kb/charts/choropleth.md (Accessibility, Build), references/build-and-verify.md (Build 6 and 8, Verify lint line and makeover check), SKILL.md (Step 3 to 5 build line), RESEARCH.md
+- Lint warnings `not-normalized`, `line-over-categories`, `forecast-as-actual`, `legend-single-series`, `angled-tick-labels`, `unsorted-bars`, `source-in-image`, `log-axis-unexplained`, `caveat-in-tooltip-only`; pick cautions `precision-on-area` and `map-not-needed`. All warnings (book rules, unverified). The builder now sorts nominal column charts whose labels have no order, and small multiples over unordered categories draw bars, because the new lint caught the builder's own line-over-categories output. `small-data` now sees line marks inside layers.
+
+· 2026-11-19 · Ware 2012 colour checks in `lint` and rules
+- because: user request (books round 6, track 53)
+- files: scripts/cw.py (lint), tests/test_cw.py (test_ware_colour_checks), kb/rules/selection.md (section 4), references/build-and-verify.md (Verify lint line), references/document-charts.md (What not to do)
+- Three lint warnings: `low-contrast-mark` only for small marks (bars at 2.6:1 read fine, so they are left out), `heavy-fill` at HSV saturation over 0.85 and L* under 50 (reader-set), `rainbow-scale`. Selection gains light fills, 3:1 for marks, highlight outside the hull, level caps and the hue-cycling lightness scale; document charts gain one mapping per document.
+
+### C-20261119-1 · 2026-11-19 · `cw.py lint` and book rules from Tufte 2001 and Munzner 2014
+- because: user request (books round 6, track 46); L-003
+- files: scripts/cw.py (lint), tests/test_cw.py (LintTests), kb/rules/selection.md (sections 1 to 4), references/build-and-verify.md (Build 7-8, Verify lint line), references/document-charts.md (What not to do), SKILL.md (Step 6)
+- `lint` checks a Vega-Lite spec for lie factor, uneven time, area scale, hue for order, false order, integral channels, colour budget, red-green pair, greyscale collapse, heavy grid, small data, no comparison, all caps and tall time series. The 10 L* grey gap, the #ccc grid and the 20-number table line are thresholds the reader set, so they only warn. Selection gains expressiveness, lookup to table, area-scaled icons, real date spacing, deflated money, "compared with what" and the network rule; build gains Tufte defaults and Munzner latency classes.
+
+### C-20261106-1 · 2026-11-06 · Host lines: Obsidian 1.15 draws with Pele; floor stays 11.13
+- because: R-20261106-1
+- files: kb/targets/mermaid.md, kb/rules/choosing-a-target.md, kb/charts/treemap.md, kb/charts/venn.md, kb/index.json
+
+### C-20261023-1 · 2026-10-23 · Refresh: Flint target list corrected; Obsidian Pele, Chart.js 4.6 and download figures recorded
+- because: R-20261023-1, R-20261023-2, R-20261023-3, R-20261023-4
+- files: SKILL.md (Step 3 to 5: Flint sentence), RESEARCH.md (Current understanding: targets and agent practice; Open questions; Search plan: Subject forum line, Testing; Findings log)
+- Flint 1.0 also returns PNG, SVG and Image-Charts URLs, so the "only" list in SKILL.md was widened while keeping its missing Mermaid, Markdown and PowerPoint targets. Obsidian 1.15 Catalyst's switch to Pele, Chart.js 4.6.1 and the antvis version correction (0.9.10) are recorded in RESEARCH.md; the portable Mermaid floor is unchanged until 1.15 is public.
+
+### C-20261017-1 · 2026-10-17 · Mermaid treemap and venn version claim corrected
+- because: chartwright-curate R-20261017-1 (Mermaid release notes)
+- files: RESEARCH.md (Current understanding: targets; Open questions)
+- The targets line said 12.0.0 added treemap and venn; the release notes put treemap in 11.8.0, venn-beta in 11.13.0 and wardley in 11.14.0. The knowledge base was corrected in the same change (chartwright-curate C-20261017-1). SKILL.md unchanged.
+
+### C-20261014-1 · 2026-10-14 · Refresh: versions rechecked, vendor-forum lines added to the search plan
+- because: R-20261014-1, R-20261014-2, R-20261014-3
+- files: RESEARCH.md (Current understanding: targets and agent practice; Open questions; Search plan: Subject forum line, Tooling registry and download lines; Findings log)
+- Mermaid 12.2.0, Vega-Lite 6.5.0, plotly.js 4.1.2 and kaleido 1.5.0 recorded, ApexCharts' official MCP server noted, and the vendor forums named with URLs as the refresh procedure requires. SKILL.md unchanged apart from its Maintenance due date.
+
+### C-20261004-1 · 2026-10-04 · Pin the Mermaid CLI that npx runs; Privacy section and listing links for the Claude directory
+- because: user request (list chartwright in the Claude directory); the directory's checklist wants every package a launcher runs pinned to an exact version
+- files: scripts/cw.py (`MERMAID_CLI` constant, used by `render --target mermaid` and `doctor`), README.md (Privacy), .claude-plugin/plugin.json (documentationUrl, supportUrl, privacyPolicyUrl, version 0.8.4)
+- `npx --yes -p @mermaid-js/mermaid-cli mmdc` became `@mermaid-js/mermaid-cli@12.0.0`, so a render runs the same code every time; verified with a real render to SVG through npx on Windows and the 45 cw.py tests.
+
+### C-20261003-2 · 2026-10-03 · Learning IDs renumbered to the protocol's L-NNN form; Hypothesis added
+- because: evergreen lint on 2026-10-03 (a learning ID defined twice and one learning missing its Hypothesis); the protocol's ID pattern is `L-` plus three or more digits, so date-style IDs collapse to their date
+- files: LEARNINGS.md (Active: L-001, L-002, L-003, each with a Former ID line; Hypothesis added to L-002), TESTS.md (T-20260918-3, T-20260918-1 `led to:`), CHANGELOG.md (C-20260918-8 `because:`)
+- Date-style 20260918-1 became L-001, 20260918-3 became L-002, 20260927-1 became L-003. Old IDs in ai-docs/log.md are left as written (append-only log).
+
+### C-20261003-1 · 2026-10-03 · Point to Flint as an optional compiler after the type is picked
+- because: R-20261003-2
+- files: SKILL.md (Step 3 to 5: one sentence; Maintenance: next due), RESEARCH.md (Current understanding, Open questions, Search plan)
+- Flint is named as an option for users who already run its MCP server, with its target limits, and with type selection staying in Step 2. Nothing installed or delegated.
+
+### C-20260926-1 · 2026-09-26 · Description rewritten to stand apart from chartwright-curate
+- because: user request; the context-health selection check scored the two descriptions at TF-IDF cosine 0.77 (near-duplicate) and flagged both as over 1,024 characters; T-20260926-1; plugin 0.8.2
+- files: SKILL.md (frontmatter `description` only; body unchanged)
+- The first sentence now states the job ("Builds a chart or graph from data in the place it will be read"), then targets, then one "Use when" clause with the chart words, then one "Not for" clause. 1,523 to 970 characters. Kept: chart, graph, plot, visualize, histogram, heatmap, sankey, treemap, sparkline, dashboard, 'bar chart of sales by region', 'visualize this CSV', 'show this as a', 'make a figure', 'diagram of the numbers', which-chart questions, charts added to a report, README, slide or artifact, the refresh phrases, and the pointers to chartwright-curate, dataviz and graphify and to diagrams with no data. Dropped as redundant: 'pie of the budget' (covered by the chart words and the bar-chart example), 'what chart for survey answers' (covered by "asks which chart fits a question" and the drop-off example), 'put a chart in the README' (covered by "charts added to a ... README"), the word "visualization" (same stem as visualize), "document" and "dashboard" as destinations (report and artifact remain; dashboard stays as a chart word), and the knowledge-base detail (when-to-use, when-not, substitutes, caveats), which the body carries. 'a line graph with time as x and price as y' became 'line graph of price over time'.
+
+### C-20260918-12 · 2026-09-18 · The index the skill reads first now links every entry
+- because: user request (the knowledge base is also read by a person in Obsidian and on GitHub; unlinked slugs left 99 entries as orphans in the graph); plugin 0.8.1
+- files: scripts/cw.py (`cmd_index`), kb/INDEX.md (regenerated), tests/test_cw.py, README.md
+- Step 1 of SKILL.md is unchanged: read `kb/INDEX.md` once; the slug is now the link text, `cw.py show <slug>` works as before.
+
+### C-20260918-11 · 2026-09-18 · Untested-platform rule
+- because: user request (the plugin was only tested on one Windows PC; other users should be told what is unproven and asked whether to test and document it)
+- files: SKILL.md (Step 3 to 5 lead-in), references/build-and-verify.md (new section "Untested targets and platforms"), kb/targets/*.md (`tested:` frontmatter), kb/SCHEMA.md, scripts/cw.py (index and targets show the status; `cw.py tested` records a result), README.md ("Tested where")
+- The skill now checks the target's `tested:` list against the platform, warns in one line and asks before continuing; results are recorded so the next user on that platform is not asked again.
+
+### C-20260918-10 · 2026-09-18 · Plotly and matplotlib compositions; wide-form dumbbell
+- because: HANDOFF next step 2 (the last builder gap this machine can close)
+- files: scripts/cw.py (_two_ends, build_plotly waterfall/dumbbell/bullet, build_matplotlib waterfall/dumbbell/bullet, _vl_composed dumbbell fold), kb/charts/{waterfall,dumbbell,bullet}.md (recipe lines; plotly support native for dumbbell and bullet), references/build-and-verify.md, tests/fixtures/dumbbell.csv, tests/test_cw.py
+- Plotly uses its native waterfall trace; matplotlib stacks floating bars. Both dumbbells and bullets rendered and checked.
+
+### C-20260918-9 · 2026-09-18 · `--y2` and four more Vega-Lite compositions
+- because: HANDOFF next step 2 (builder gaps) after the 0.5.0 release
+- files: scripts/cw.py (_Y2, _vl_composed bullet/range-band/connected-scatter/bump, build_observable_plot y2 marks, build --y2), kb/charts/{bullet,range-band,connected-scatter,bump}.md (vega-lite recipe line), references/build-and-verify.md (column roles, builder coverage), tests/fixtures/{bullet,band,connected,bump}.csv, tests/test_cw.py
+- A second numeric column was the missing role for targets and bounds; the four compositions were rendered and inspected (band y-axis no longer starts at zero; bump rank axis runs 1..n).
+
+### C-20260918-8 · 2026-09-18 · Fixes from the README and Word fresh-session runs
+- because: T-20260918-3 (two evergreen-tester runs from a neutral directory), L-002 (was date-style 20260918-3)
+- files: scripts/cw.py (_hoist_globals, build_mermaid y-axis range, build_vega_lite bar sort, GENERIC words and magnitude synonyms in pick, mermaid render cleanup), references/build-and-verify.md (Word row now points at the `docx` target), tests/test_cw.py
+- `cw.py pick ... --json` now works with the flag in either position; Mermaid bars carry `0 --> max`; the Vega-Lite bar is sorted by value; "how long does each take" picks bar, not beeswarm; the Word destination has a route instead of a bare "PNG path for documents".
+- Also: Vega-Lite temporal axes with first-of-month dates get `tickCount: month` and `%b %Y` labels (T-20260918-4 outcome-1 had to hand-edit fortnightly ticks).
+
+### C-20260918-7 · 2026-09-18 · Targets plantuml, d2, observable-plot, gsheets, docx
+- because: HANDOFF next step 2 (remaining targets); research R-20260917-2 plus primary-source checks on 2026-09-18 (plantuml.com/chart-diagram, d2lang.com shapes, npm registry for Plot 0.6.17, Sheets API charts reference)
+- files: scripts/cw.py (build_plantuml, build_d2, build_observable_plot, build_gsheets, build_docx, HTML_PLOT, render branches), kb/targets/{plantuml,d2,observable-plot,gsheets,docx}.md, every kb/charts file (five support lines; 14 plantuml, 4 d2, 51 observable-plot, 21 gsheets recipes), kb/rules/choosing-a-target.md, references/build-and-verify.md, tests/test_cw.py
+- Sixteen targets. D2 is recorded honestly as a diagram language with `none` for every data chart so the chooser can refuse it. The docx render was proven end to end (word/media/image1.png in the zip).
+
+### C-20260918-6 · 2026-09-18 · Targets xlsx and gdocs
+- because: HANDOFF next step 2 (remaining office targets) and the user's Google Docs test request
+- files: scripts/cw.py (build_xlsx, render xlsx), kb/targets/{xlsx,gdocs}.md, every kb/charts file (support lines; 21 xlsx recipes), kb/rules/choosing-a-target.md, references/build-and-verify.md, tests/test_cw.py
+- Excel: openpyxl script writing the data sheet and a native chart (rendered and tested). Google Docs: no chart API, so the target documents the three image routes; verified by creating a Doc from HTML with QuickChart images through the Drive connector (image embedding to be confirmed visually by the user).
+
+### C-20260918-5 · 2026-09-18 · SKILL.md slimmed to a router; detail moved to references/
+- because: user request (keep the main file small; load detail only at the step that needs it), evergreen protocol budget rule
+- files: SKILL.md, references/build-and-verify.md, references/document-charts.md
+- Steps 2a and 3 to 5 now live in two reference files; SKILL.md keeps the outcome, freshness, classification, pick steps and pointers (about 6 KB).
+
+### C-20260918-4 · 2026-09-18 · Targets echarts, pptx, quickchart
+- because: HANDOFF next step 2; research R-20260917-2 already covered all three
+- files: scripts/cw.py (build_echarts, build_pptx, build_quickchart, HTML_ECHARTS, render pptx/echarts), kb/targets/{echarts,pptx,quickchart}.md, every kb/charts file (support lines and recipes), kb/rules/choosing-a-target.md, tests/test_cw.py
+- ECharts option JSON with a standalone page; python-pptx script producing an editable native chart; QuickChart URL wrapping the Chart.js config. Verified: pptx deck written (34 KB), QuickChart live fetch returned image/png.
+
+### C-20260918-3 · 2026-09-18 · Terminal target, composed Vega-Lite recipes, named Mermaid series
+- because: HANDOFF next steps 2 to 4 (user asked to continue); fresh-session trigger run T-20260918-2
+- files: scripts/cw.py (build_terminal, _vl_composed, namedSeries flag, UTF-8 stdout), kb/targets/terminal.md, every kb/charts file (terminal support line; nine terminal recipes; seven vega-lite recipes), kb/rules/choosing-a-target.md, SKILL.md Step 3, tests/test_cw.py
+- Sixth target `terminal` (block sparkline and block bars); `cw.py build` now composes dumbbell, slope, waterfall, calendar-heatmap, diverging-bar, stacked-bar-100 and small-multiples in Vega-Lite; `--flag namedSeries` emits Mermaid `xychart` with a legend.
+
+### C-20260918-2 · 2026-09-18 · Builder sums duplicate x values (new --agg sum|mean|none)
+- because: T-20260918-1 action-1 (a bar of sales by region kept only the last product row per region)
+- files: scripts/cw.py (_series_split, cmd_build), tests/test_cw.py
+- Rows sharing an x value within a series are aggregated (sum by default, note on stderr); `--agg none` restores raw rows.
+
+### C-20260918-1 · 2026-09-18 · Chooser: exact-word chart names, funnel and budget synonyms
+- because: first dry runs of `cw.py pick` (session log 2026-09-17); "signup steps" named the step chart and "budget" routed to sankey
+- files: scripts/cw.py (cmd_pick, SYN), kb/charts/funnel.md (goals), tests/test_cw.py (PickTests)
+- Chart names match as exact words (plurals only for multi-word or long names); `drop-off`, `signup`, `checkout` map to stages; `budget` maps to part-to-whole and magnitude. Two regression tests added.
+
+### C-20260917-1 · 2026-09-17 · Created as an evergreen unit
+- because: user request
+- files: SKILL.md, RESEARCH.md, LEARNINGS.md, evergreen.json (skills: also TESTS.md and evals/evals.json)
+- Initial version. Tier `fast`, interval 14d. See R-20260917-1 for the research basis; the first test run, for a skill, is logged in TESTS.md.

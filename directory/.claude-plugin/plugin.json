@@ -1,0 +1,34 @@
+{
+  "name": "chartwright",
+  "icon": "./.claude-plugin/icon.png",
+  "version": "1.5.1",
+  "description": "Evergreen chart and graph skills: an evidence-based knowledge base of chart types (when to use, when not to, substitutes, perceptual evidence) and sixteen render targets (Mermaid, Vega-Lite, ECharts, Plotly, Python PNG/SVG, PowerPoint, Excel, Google Sheets and more), plus a curation skill that grows the knowledge base. The chooser and builder CLI (cw.py) is in the GitHub repository.",
+  "author": {
+    "name": "Mark Rogers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "chart.js",
+    "charts",
+    "data-visualization",
+    "docx",
+    "echarts",
+    "evergreen",
+    "graphs",
+    "knowledge-base",
+    "matplotlib",
+    "mermaid",
+    "observable-plot",
+    "plantuml",
+    "plotly",
+    "pptx",
+    "vega-lite",
+    "xlsx"
+  ],
+  "skills": "./skills",
+  "repository": "https://github.com/m4bwav/chartwright",
+  "homepage": "https://github.com/m4bwav/chartwright",
+  "documentationUrl": "https://github.com/m4bwav/chartwright/wiki",
+  "supportUrl": "https://github.com/m4bwav/chartwright/issues",
+  "privacyPolicyUrl": "https://github.com/m4bwav/chartwright#privacy"
+}
