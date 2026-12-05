@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.6.0 (2026-12-05)
+
+- build-and-verify: annotation budget rule (at most two callouts per panel or step, repulsion and clamp placement, numbers from the data). Idea from Aaryan1524/Visualize (MIT), method only.
+
 ## 1.5.1 (2026-11-29)
 
 - New `dev/build_directory.py` writes `directory/`, the copy submitted to the Claude plugin directory: skills and `kb/` filtered to Markdown, text, JSON, YAML and raster images, without AGENTS.md or CLAUDE.md, plus the manifest (description says the CLI is in the GitHub repository), icon, LICENSE and a README note. The directory refuses scripts and other file types from unverified organizations, so `scripts/cw.py`, tests, examples and evals stay in the full repository. Fails over 512 files or a file over 250 KB. `.gitignore` keeps the directory icon. Rebuild after changing skills or kb.
