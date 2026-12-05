@@ -1,7 +1,7 @@
 {
   "name": "chartwright",
   "icon": "./.claude-plugin/icon.png",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Evergreen chart and graph skills: an evidence-based knowledge base of chart types (when to use, when not to, substitutes, perceptual evidence) and sixteen render targets (Mermaid, Vega-Lite, ECharts, Plotly, Python PNG/SVG, PowerPoint, Excel, Google Sheets and more), plus a curation skill that grows the knowledge base. The chooser and builder CLI (cw.py) is in the GitHub repository.",
   "author": {
     "name": "Mark Rogers"
