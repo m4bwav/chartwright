@@ -69,7 +69,9 @@ More on each pairing, with an example flow: [Works with](https://github.com/m4bw
 
 ## Install
 
-Claude Code: add the repo as a marketplace and install (`/plugin marketplace add m4bwav/chartwright` then `/plugin install chartwright@chartwright`), or clone it into a local directory marketplace. Elsewhere, copy `skills/*` into the agent's skill store and keep the plugin folder where the skills can find `scripts/` and `kb/` (two levels up from each SKILL.md). Optional renderers: `pip install vl-convert-python matplotlib python-pptx openpyxl`; Node plus `@mermaid-js/mermaid-cli` only to rasterise Mermaid.
+New to this? Start with [Getting started](https://github.com/m4bwav/chartwright/wiki/Getting-Started). You need [Python 3](https://github.com/m4bwav/chartwright/wiki/Install-Python); [Troubleshooting](https://github.com/m4bwav/chartwright/wiki/Troubleshooting) covers the usual setup errors.
+
+Claude Code: add the repo as a marketplace and install (`/plugin marketplace add m4bwav/chartwright` then `/plugin install chartwright@chartwright`), or clone it into a local directory marketplace. Elsewhere, copy `skills/*` into the agent's skill store and keep the plugin folder where the skills can find `scripts/` and `kb/` (two levels up from each SKILL.md). Optional [renderers](https://github.com/m4bwav/chartwright/wiki/Install-Python#optional-the-renderer-packages): `pip install vl-convert-python matplotlib python-pptx openpyxl`; [Node](https://github.com/m4bwav/chartwright/wiki/Install-Node) plus `@mermaid-js/mermaid-cli` only to rasterise Mermaid.
 
 ## Privacy
 
