@@ -50,7 +50,9 @@ prs.save("chart.pptx")
 ## Render
 
 - `cw.py build --chart column --target pptx --data sales.csv --x region --y sales --series product --out chart.py --png chart.pptx` writes the script; `cw.py render --target pptx --in chart.py --out chart.pptx` runs it. Open the .pptx to check; python-pptx cannot rasterise.
+- Preview without PowerPoint (unverified for this target): LibreOffice draws the deck headless. `soffice -env:UserInstallation=file:///<empty temp folder> --headless --norestore --convert-to pdf --outdir <dir> chart.pptx` writes every slide; `--convert-to png` writes the first slide only. Read the image for an empty plot, a missing series, clipped or colliding labels. LibreOffice's chart and font engines are not PowerPoint's, so a clean preview does not prove the deck in PowerPoint: keep `tested:` honest and record a real open with `cw.py tested`. Review the exported file, not the script that wrote it: a look counts only for the exact .pptx it saw, and a preview that could not run is a failed check, never a pass (harvestwright: ishandutta2007-awesome-powerpoint-ai-agents https://github.com/icip-cas/PPTAgent tier - 2026-12-15).
 
 ## Notes
 
 - 2026-09-18: added from the 2026-09-17 library research (python-pptx 1.0.2 chart API).
+- 2026-12-15: Render gains the LibreOffice preview route, unverified here. Source: the PPTAgent skill (icip-cas/PPTAgent, MIT, method only) reviews renders of the exported PPTX as well as its HTML sources, because font metrics change on export and a tightly fitted heading can wrap into the next element; its review records are tied to source hashes and void after any change.
