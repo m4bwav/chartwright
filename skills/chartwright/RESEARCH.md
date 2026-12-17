@@ -155,3 +155,10 @@ Newest first.
 - Sources: https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary, https://datavizcatalogue.com, https://www.data-to-viz.com, https://www.datawrapper.de/blog/chart-types-guide, https://journals.sagepub.com/doi/10.1177/15291006211051956, https://eagereyes.org/pie-charts
 - Magnitude: n/a (initial)
 - Applied: C-20260917-1
+
+### R-20261217-1 · 2026-12-17 · ChartJudgeBench; affective connotation of colors; hazard-map lightness; episodic vs thematic framing
+- Summary: ChartJudgeBench: LMM judges of chart-to-code output are unreliable, so do not grade chart quality with a VLM alone. Color affect of a chart is predictable from its colors. Lightness variation between and within hazard maps shifts risk decisions. Episodic titles raise emotional response over thematic ones. Notes for the knowledge base's color and annotation entries. Color affect: https://arxiv.org/abs/2608.10169; hazard maps: https://doi.org/10.1109/tvcg.2026.3713087; framing: https://arxiv.org/abs/2607.00103.
+- Track: subject
+- Sources: https://arxiv.org/abs/2609.24210
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-keepers.json)
