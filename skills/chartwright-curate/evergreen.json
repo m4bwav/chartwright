@@ -14,15 +14,15 @@
   "topic": "sources for chart taxonomy, perception evidence, and library chart menus used to grow the chart knowledge base",
   "tier": "moderate",
   "interval_days": 14,
-  "last_checked": "2026-11-20",
-  "next_due": "2026-12-02",
+  "last_checked": "2026-12-18",
+  "next_due": "2026-12-31",
   "verify_at_use": false,
   "volatile_claims": [],
   "contradiction": null,
   "events": [],
   "streak": {
     "quiet": 0,
-    "pinned_min": 1,
+    "pinned_min": 0,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -50,12 +50,18 @@
       "m": 0.3,
       "interval_after": 14,
       "note": "arXiv 2608.29550 second source for bar-chart default; not-a-bar eval case still owed; post-VIS pass owed; cost: shared with chartwright"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.1,
+      "interval_after": 14,
+      "note": "quiet; Mermaid 13 rewrite noted; cost: searches 1 · fetches 1 · tool calls 4"
     }
   ],
   "counts": {
     "learnings": 3,
     "changes": 7,
-    "research": 8,
+    "research": 9,
     "tests": 3
   },
   "consolidate_every": 25,

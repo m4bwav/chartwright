@@ -49,6 +49,13 @@ Best sources: the FT chart-doctor repo, datavizcatalogue.com, data-to-viz.com, d
 
 ## Findings log
 
+### R-20261218-1 · 2026-12-18 · Quiet: no new chart type; Mermaid 13 rewrite noted
+- Summary: Mermaid 13.0.0 (2026-12-16) is a rewrite on a DOM-free core with per-diagram packages and text/ASCII output; its 34 first-party diagram types add no chart type for the catalog (rendering note for the chartwright main skill, not curate). Datawrapper and Flourish: no new chart type found since 2026-11-20 (Flourish's latest product post is its AI Connector). Tooling: nothing new. Practice: nothing new. Testing: nothing new.
+- Track: subject, tooling, practice, testing
+- Sources: https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4013.0.0, https://www.datawrapper.de/blog, https://flourish.studio/blog/
+- Magnitude: 0.1
+- Applied: none
+
 ### R-20261120-1 · 2026-11-20 · Second source that agents default to bar charts and choropleths
 - Practice: arXiv 2608.29550 (Zeng et al., 78-participant study) reports vibe-coding agents "defaulted to basic choropleth maps and bar charts" and were blind to visualization principles. Not the VIS paper "Defaulting to Bar Charts" (no preprint found under that title). Supports the pending "not a bar" eval case for chartwright (R-20261017-4). Source: https://arxiv.org/abs/2608.29550. Magnitude 0.3. applied: none yet; the eval case stays owed in chartwright's evals/evals.json.
 - Subject: Mermaid 12.3 and examples 2.1 add no chart type; the fuller post-VIS pass (Datawrapper, Flourish, FT chart-doctor, VIS 2026 programme) is still owed. Tooling: nothing new. Testing: nothing new.
