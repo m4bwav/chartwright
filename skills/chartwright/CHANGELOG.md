@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Mermaid 13 noted as a browserless render route
+- because: R-20261218-1
+- files: kb/targets/mermaid.md (Render), skills/chartwright/RESEARCH.md (Open questions, Findings log)
+- One line in the Mermaid target's Render section; cw.py and SKILL.md unchanged.
+
 ### C-20261205-1 · 2026-12-05 · Annotation budget in Verify
 - because: harvest viz-sim-single-source (Aaryan1524/Visualize, MIT, method only); threewright 1.40.0 checks the same budget with `tw explain`
 - files: references/build-and-verify.md (Verify)
