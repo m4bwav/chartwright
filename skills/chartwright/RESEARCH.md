@@ -162,3 +162,17 @@ Newest first.
 - Sources: https://arxiv.org/abs/2609.24210
 - Magnitude: minor
 - Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-keepers.json)
+
+### R-20261218-1 · 2026-12-18 · ETV-bench: A Controlled Benchmark for Visual-Encoding Verification in Charts
+- Summary: When printed value labels conflict with bar lengths, positions or angles, eight VLMs read the labels and miss the encoding error; label-error detection far outpaces visual-encoding-error detection. For chartwright: when using a VLM to check a rendered chart, also render it with value labels stripped (or compare against the source data programmatically), since labels mask wrong geometry.
+- Track: subject
+- Sources: https://arxiv.org/abs/2612.08144
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b1-keepers.json)
+
+### R-20261218-2 · 2026-12-18 · Revisiting Channel Effectiveness: A Multi-Dimensional Evaluation with Primitive Visual Stimuli
+- Summary: Crowdsourced tests of seven channels across accuracy, discriminability, separability and pop-out show rankings shift by task: position wins overall but accuracy depends on a fixed spatial anchor, discriminability varies by value range, and length is accurate yet weak at pop-out. For chartwright: choose the channel by the reader's task (estimate vs spot vs separate) and give position encodings a shared baseline; use color/luminance, not length, for highlights meant to pop.
+- Track: subject
+- Sources: https://arxiv.org/abs/2608.04435
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b1-keepers.json)
