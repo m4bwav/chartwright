@@ -15,6 +15,7 @@ Topic: chart type selection evidence and the chart menus, syntax and versions of
 ## Open questions
 
 - Which Mermaid version GitHub and Obsidian run after 2026-10 (decides when named xychart series can be emitted by default; treemap and venn are already within the 11.13 floor, chartwright-curate R-20261017-1). On 2026-10-23: GitHub still has no public note of an upgrade; Obsidian 1.15.0 Catalyst (2026-10-22) replaces Mermaid with Pele (Mermaid 12.1.0 syntax), public date unknown; GitLab at 11.16.1.
+- Whether Mermaid 13's Node renderer (`mermaid@13`, no browser) can replace mermaid-cli in `cw.py render` and give a cheap parse check; and when GitHub moves past 11.x.
 - Whether Chart.js 5 ships. Partly settled 2026-10-23: 4.6.0 and 4.6.1 shipped 2026-10-22, so the project is maintained and chartjs stays a first-class target; no v5 sign.
 - vl-convert 2.0 stable date (its `serve` mode could replace per-call rendering). Still 2.0.0rc7 (2026-09-14) on 2026-10-23.
 - Whether Flint grows a Markdown or image-file target, or publishes measured gains over direct Vega-Lite generation (arXiv 2607.20775); either would raise it from a pointer to a candidate backend. Partly answered 2026-10-23: 1.0 adds PNG/SVG and Image-Charts URLs; still no Markdown target and no measured gains.
@@ -48,6 +49,13 @@ Testing:
 Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and vega/vl-convert releases; plotly changelogs; chartjs.org; echarts.apache.org; matplotlib release notes; datawrapper.de/blog; eagereyes.org; the papers listed in `kb/rules/evidence.md`. Fastest version check: `npm view <pkg> time --json` and the PyPI JSON API (`https://pypi.org/pypi/<pkg>/json`) give every release date in one call each; then `gh release view` for the notes of anything new. Noisy: "best chart libraries <year>" listicles, scraped MCP directories, and web searches for "Chart.js 5" (they return Drupal module pages).
 
 ## Findings log
+
+### R-20261218-1 · 2026-12-18 · Mermaid 13.0.0 rewrite (DOM-free core, text output); Chart.js 4.6.3, plotly.js 4.3.1, Flint 1.2
+- Summary: Mermaid 13.0.0 (2026-12-16) is a ground-up rewrite: DOM-free `@mermaid-js/core`, per-diagram packages, 34 diagram types, `text -> parse -> layout -> render -> SVG/text` in Node, web workers and browsers with no DOM shims, and ASCII/text output. A browserless render or parse check could replace mermaid-cli's headless Chromium; recorded in kb/targets/mermaid.md as untested (point). Host lag still rules emitted syntax. Chart.js 4.6.2 (11-23) and 4.6.3 (12-06), plotly.js 4.3.1 (11-27): patch releases. Flint 1.1 (maps) and 1.2 (12-06: measured layouts, cyclic colour, slope charts, reference lines); still no Markdown target. vl-convert still 2.0.0rc; matplotlib 3.11.2; vega-lite, echarts, pele, mermaid-cli, @antv/mcp-server-chart: no release since 11-15. Practice and testing: not searched this pass beyond release feeds.
+- Track: subject, tooling
+- Sources: https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4013.0.0 ; https://github.com/microsoft/flint-chart/releases/tag/1.2 ; npm view <pkg> time (mermaid, chart.js, plotly.js, flint-chart-mcp)
+- Magnitude: 0.45 (a better render or validation route for one target; not yet adopted)
+- Applied: C-20261218-1
 
 ### R-20261120-2 · 2026-11-20 · plotly.js 4.3.0; Mermaid examples 2.1.0 only
 - Subject: plotly.js 4.3.0 (2026-11-10) adds `domainpad` and a prototype-pollution fix; no chart-type change, cw.py unaffected. Mermaid: only @mermaid-js/examples 2.1.0 (2026-11-13, swimlane examples), so the 11.13 floor and `xychart-beta` hold. Tooling: nothing new (MCP chart server searches return directory noise; use npm downloads API and GitHub releases). Testing: nothing new (SciVisAgentBench, ChartEditBench predate the last check and match current practice). Sources: https://github.com/plotly/plotly.js/releases, https://github.com/mermaid-js/mermaid/releases. Magnitude 0.15. applied: Current understanding Targets line (RESEARCH.md only).

@@ -65,6 +65,7 @@ xychart
 - In place: the host renders the fenced block. Nothing to run.
 - To an image: `python scripts/cw.py render --target mermaid --in chart.md --out chart.svg` (uses `mmdc` if installed, else `npx @mermaid-js/mermaid-cli`, which needs Node 22.12+ and downloads a headless Chromium on first run). Or paste into https://mermaid.live and export. Kroki (`https://kroki.io/mermaid/svg/<deflate+base64url>`) renders without a local install.
 - `mermaid.parse()` in Node validates syntax before publishing; the CLI does the same implicitly.
+- Mermaid 13.0.0 (2026-12-16) is a rewrite on a DOM-free core: parse, layout and render to SVG or ASCII text run in plain Node with no browser, so `npx mermaid@13` could replace the Chromium download of mermaid-cli. Untested here (R-20261218-1); hosts lag, so keep emitting the 11.13-floor syntax.
 
 ## Notes
 
