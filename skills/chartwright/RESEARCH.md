@@ -184,3 +184,17 @@ Newest first.
 - Sources: https://arxiv.org/abs/2608.04435
 - Magnitude: minor
 - Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b1-keepers.json)
+
+### R-20261219-1 · 2026-12-19 · Towards Adjacency-Aware Categorical Color Palettes: Algorithm, Evaluation, and User Preferences
+- Summary: Adds adjacent luminance contrast to palette optimization so stacked bars and pies stay legible; users prefer it. For chartwright: order palette colours so neighbours differ in lightness.
+- Track: subject
+- Sources: https://doi.org/10.1145/3820253.3831377
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b2-keepers.json)
+
+### R-20261219-2 · 2026-12-19 · Quantitative Metrics for Edge Bundling of Network Visualizations
+- Summary: Edge-, bundle- and global-level metrics (ambiguity, clutter) for comparing edge bundling outputs. Watch item for chartwright network charts.
+- Track: subject
+- Sources: https://doi.org/10.1111/cgf.70443
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b2-keepers.json)
