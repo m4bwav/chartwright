@@ -1,0 +1,69 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+ "data": {"values": [
+  {"checkout": "Express", "minutes": 4.4}, {"checkout": "Express", "minutes": 4.2}, {"checkout": "Express", "minutes": 4.8}, {"checkout": "Express", "minutes": 5.1}, {"checkout": "Express", "minutes": 6.0},
+  {"checkout": "Express", "minutes": 5.5}, {"checkout": "Express", "minutes": 4.6}, {"checkout": "Express", "minutes": 4.0}, {"checkout": "Express", "minutes": 4.5}, {"checkout": "Express", "minutes": 6.8},
+  {"checkout": "Express", "minutes": 4.1}, {"checkout": "Express", "minutes": 5.5}, {"checkout": "Express", "minutes": 5.8}, {"checkout": "Express", "minutes": 3.3}, {"checkout": "Express", "minutes": 5.3},
+  {"checkout": "Express", "minutes": 6.9}, {"checkout": "Express", "minutes": 2.6}, {"checkout": "Express", "minutes": 4.8}, {"checkout": "Express", "minutes": 5.1}, {"checkout": "Express", "minutes": 4.1},
+  {"checkout": "Express", "minutes": 5.8}, {"checkout": "Express", "minutes": 5.1}, {"checkout": "Express", "minutes": 3.3}, {"checkout": "Express", "minutes": 6.3}, {"checkout": "Express", "minutes": 6.1},
+  {"checkout": "Express", "minutes": 6.4}, {"checkout": "Express", "minutes": 7.1}, {"checkout": "Express", "minutes": 5.7}, {"checkout": "Express", "minutes": 5.4}, {"checkout": "Express", "minutes": 3.5},
+  {"checkout": "Express", "minutes": 6.0}, {"checkout": "Express", "minutes": 4.4}, {"checkout": "Express", "minutes": 4.6}, {"checkout": "Express", "minutes": 3.6}, {"checkout": "Express", "minutes": 3.9},
+  {"checkout": "Express", "minutes": 4.5}, {"checkout": "Express", "minutes": 6.9}, {"checkout": "Express", "minutes": 2.6}, {"checkout": "Express", "minutes": 3.3}, {"checkout": "Express", "minutes": 5.5},
+  {"checkout": "Self-service", "minutes": 8.9}, {"checkout": "Self-service", "minutes": 7.5}, {"checkout": "Self-service", "minutes": 3.6}, {"checkout": "Self-service", "minutes": 2.6}, {"checkout": "Self-service", "minutes": 7.2},
+  {"checkout": "Self-service", "minutes": 5.4}, {"checkout": "Self-service", "minutes": 4.8}, {"checkout": "Self-service", "minutes": 8.2}, {"checkout": "Self-service", "minutes": 8.4}, {"checkout": "Self-service", "minutes": 6.9},
+  {"checkout": "Self-service", "minutes": 7.0}, {"checkout": "Self-service", "minutes": 7.3}, {"checkout": "Self-service", "minutes": 9.2}, {"checkout": "Self-service", "minutes": 7.6}, {"checkout": "Self-service", "minutes": 7.4},
+  {"checkout": "Self-service", "minutes": 7.5}, {"checkout": "Self-service", "minutes": 4.1}, {"checkout": "Self-service", "minutes": 8.7}, {"checkout": "Self-service", "minutes": 8.1}, {"checkout": "Self-service", "minutes": 7.4},
+  {"checkout": "Self-service", "minutes": 3.4}, {"checkout": "Self-service", "minutes": 5.6}, {"checkout": "Self-service", "minutes": 7.9}, {"checkout": "Self-service", "minutes": 3.7}, {"checkout": "Self-service", "minutes": 6.3},
+  {"checkout": "Self-service", "minutes": 8.2}, {"checkout": "Self-service", "minutes": 4.5}, {"checkout": "Self-service", "minutes": 9.2}, {"checkout": "Self-service", "minutes": 7.5}, {"checkout": "Self-service", "minutes": 6.4},
+  {"checkout": "Self-service", "minutes": 7.1}, {"checkout": "Self-service", "minutes": 7.6}, {"checkout": "Self-service", "minutes": 6.8}, {"checkout": "Self-service", "minutes": 8.4}, {"checkout": "Self-service", "minutes": 5.5},
+  {"checkout": "Self-service", "minutes": 5.9}, {"checkout": "Self-service", "minutes": 8.3}, {"checkout": "Self-service", "minutes": 6.6}, {"checkout": "Self-service", "minutes": 5.2}, {"checkout": "Self-service", "minutes": 8.1},
+  {"checkout": "Staffed", "minutes": 12.3}, {"checkout": "Staffed", "minutes": 7.9}, {"checkout": "Staffed", "minutes": 5.7}, {"checkout": "Staffed", "minutes": 8.6}, {"checkout": "Staffed", "minutes": 8.6},
+  {"checkout": "Staffed", "minutes": 8.2}, {"checkout": "Staffed", "minutes": 12.1}, {"checkout": "Staffed", "minutes": 6.5}, {"checkout": "Staffed", "minutes": 11.8}, {"checkout": "Staffed", "minutes": 6.0},
+  {"checkout": "Staffed", "minutes": 7.1}, {"checkout": "Staffed", "minutes": 10.4}, {"checkout": "Staffed", "minutes": 11.5}, {"checkout": "Staffed", "minutes": 10.9}, {"checkout": "Staffed", "minutes": 9.7},
+  {"checkout": "Staffed", "minutes": 9.2}, {"checkout": "Staffed", "minutes": 9.3}, {"checkout": "Staffed", "minutes": 10.2}, {"checkout": "Staffed", "minutes": 8.5}, {"checkout": "Staffed", "minutes": 9.5},
+  {"checkout": "Staffed", "minutes": 10.2}, {"checkout": "Staffed", "minutes": 8.9}, {"checkout": "Staffed", "minutes": 10.7}, {"checkout": "Staffed", "minutes": 10.2}, {"checkout": "Staffed", "minutes": 13.5},
+  {"checkout": "Staffed", "minutes": 9.6}, {"checkout": "Staffed", "minutes": 7.9}, {"checkout": "Staffed", "minutes": 8.0}, {"checkout": "Staffed", "minutes": 8.9}, {"checkout": "Staffed", "minutes": 11.0},
+  {"checkout": "Staffed", "minutes": 8.1}, {"checkout": "Staffed", "minutes": 9.8}, {"checkout": "Staffed", "minutes": 13.1}, {"checkout": "Staffed", "minutes": 3.0}, {"checkout": "Staffed", "minutes": 6.3},
+  {"checkout": "Staffed", "minutes": 9.5}, {"checkout": "Staffed", "minutes": 9.8}, {"checkout": "Staffed", "minutes": 9.4}, {"checkout": "Staffed", "minutes": 7.9}, {"checkout": "Staffed", "minutes": 10.4}
+ ]},
+ "title": {
+  "text": "Staffed tills have the longest and most varied waits",
+  "subtitle": "Source: invented sample data"
+ },
+ "width": 600,
+ "height": 320,
+ "transform": [
+  {
+   "density": "minutes",
+   "groupby": [
+    "checkout"
+   ],
+   "extent": [
+    0,
+    16
+   ]
+  }
+ ],
+ "mark": {
+  "type": "area",
+  "opacity": 0.45,
+  "line": true
+ },
+ "encoding": {
+  "x": {
+   "field": "value",
+   "type": "quantitative",
+   "title": "wait (minutes)"
+  },
+  "y": {
+   "field": "density",
+   "type": "quantitative",
+   "title": "density",
+   "stack": null
+  },
+  "color": {
+   "field": "checkout",
+   "type": "nominal"
+  }
+ }
+}

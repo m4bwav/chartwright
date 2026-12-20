@@ -13,16 +13,16 @@
   "source": null,
   "topic": "chart type selection evidence and the chart menus, syntax and versions of Mermaid, Vega-Lite, Plotly, Chart.js and matplotlib; how agents choose and build charts",
   "tier": "fast",
-  "interval_days": 4.15,
-  "last_checked": "2026-11-20",
-  "next_due": "2026-11-25",
+  "interval_days": 3,
+  "last_checked": "2026-12-18",
+  "next_due": "2026-12-21",
   "verify_at_use": false,
   "volatile_claims": [],
   "contradiction": null,
   "events": [],
   "streak": {
     "quiet": 0,
-    "pinned_min": 0,
+    "pinned_min": 1,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -74,12 +74,18 @@
       "m": 0.15,
       "interval_after": 4.15,
       "note": "plotly.js 4.3.0, Mermaid examples 2.1 only; RESEARCH only; cost: searches 4 · fetches 3 · tool calls 10 (shared with curate)"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.45,
+      "interval_after": 3,
+      "note": "Mermaid 13.0.0 DOM-free rewrite noted as browserless render route (untested); Chart.js 4.6.3, plotly 4.3.1, Flint 1.2; cost: searches 3 · fetches 2 · tool calls 7"
     }
   ],
   "counts": {
     "learnings": 1,
     "changes": 6,
-    "research": 7,
+    "research": 8,
     "tests": 5
   },
   "consolidate_every": 25,

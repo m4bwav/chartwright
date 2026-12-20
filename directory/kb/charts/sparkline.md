@@ -81,12 +81,13 @@ Terminal and chat, any host: map each value to one of `▁▂▃▄▅▆▇█`
 
 ```json
 {"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "data": {"url": "last30.csv"},
- "width": 120, "height": 24, "view": {"stroke": null}, "config": {"axis": null},
+ "width": 120, "height": 24, "view": {"stroke": null},
  "mark": {"type": "line", "strokeWidth": 1.5},
- "encoding": {"x": {"field": "date", "type": "temporal"}, "y": {"field": "value", "type": "quantitative", "scale": {"zero": false}}}}
+ "encoding": {"x": {"field": "date", "type": "temporal", "axis": null},
+              "y": {"field": "value", "type": "quantitative", "scale": {"zero": false}, "axis": null}}}
 ```
 
-Hand-written (no builder); `cw.py render --target vega-lite --in spark.vl.json --out spark.svg` gives an inline-sized SVG. Add a `point` layer filtered to the last row for the end dot.
+Hand-written (no builder); `cw.py render --target vega-lite --in spark.vl.json --out spark.svg` gives an inline-sized SVG. `"axis": null` goes on each channel: `"config": {"axis": null}` leaves both axes drawn (rendered with vl-convert 1.9.0 on 2026-12-20). Add a `point` layer filtered to the last row for the end dot; filter on a flag column, since a date string no longer equals the parsed date. A worked spec is `examples/gallery/src/sparkline.vl.json`.
 
 ### plotly
 
@@ -131,3 +132,4 @@ the `=SPARKLINE(range, {"charttype","line"})` cell formula, not an EmbeddedChart
 ## Notes
 
 - 2026-09-17: written from the 2026-09-17 taxonomy research.
+- 2026-12-20: Vega-Lite recipe corrected while building the gallery: axis null per channel, since config axis null left the axes drawn

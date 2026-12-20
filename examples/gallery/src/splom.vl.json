@@ -1,0 +1,84 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+ "data": {"values": [
+  {"colony": "Coast", "bill_mm": 35.2, "flipper_mm": 177, "mass_g": 3270.0, "depth_mm": 16.9}, {"colony": "Coast", "bill_mm": 41.1, "flipper_mm": 195, "mass_g": 3720.0, "depth_mm": 16.9},
+  {"colony": "Coast", "bill_mm": 36.1, "flipper_mm": 191, "mass_g": 3910.0, "depth_mm": 18.4}, {"colony": "Coast", "bill_mm": 41.5, "flipper_mm": 196, "mass_g": 3850.0, "depth_mm": 19.4},
+  {"colony": "Coast", "bill_mm": 36.5, "flipper_mm": 189, "mass_g": 3980.0, "depth_mm": 18.0}, {"colony": "Coast", "bill_mm": 36.9, "flipper_mm": 182, "mass_g": 3220.0, "depth_mm": 16.7},
+  {"colony": "Coast", "bill_mm": 42.8, "flipper_mm": 190, "mass_g": 4050.0, "depth_mm": 18.9}, {"colony": "Coast", "bill_mm": 37.4, "flipper_mm": 188, "mass_g": 3210.0, "depth_mm": 18.4},
+  {"colony": "Coast", "bill_mm": 38.3, "flipper_mm": 187, "mass_g": 3380.0, "depth_mm": 17.0}, {"colony": "Coast", "bill_mm": 33.7, "flipper_mm": 186, "mass_g": 3410.0, "depth_mm": 18.1},
+  {"colony": "Coast", "bill_mm": 41.8, "flipper_mm": 194, "mass_g": 4310.0, "depth_mm": 19.1}, {"colony": "Coast", "bill_mm": 37.2, "flipper_mm": 194, "mass_g": 3550.0, "depth_mm": 19.6},
+  {"colony": "Coast", "bill_mm": 36.3, "flipper_mm": 186, "mass_g": 3250.0, "depth_mm": 16.8}, {"colony": "Coast", "bill_mm": 35.1, "flipper_mm": 183, "mass_g": 3540.0, "depth_mm": 17.9},
+  {"colony": "Coast", "bill_mm": 41.2, "flipper_mm": 184, "mass_g": 3680.0, "depth_mm": 18.2}, {"colony": "Coast", "bill_mm": 37.5, "flipper_mm": 182, "mass_g": 3090.0, "depth_mm": 18.1},
+  {"colony": "Coast", "bill_mm": 37.2, "flipper_mm": 181, "mass_g": 3700.0, "depth_mm": 17.9}, {"colony": "Coast", "bill_mm": 46.0, "flipper_mm": 200, "mass_g": 4140.0, "depth_mm": 18.9},
+  {"colony": "Coast", "bill_mm": 42.6, "flipper_mm": 201, "mass_g": 4350.0, "depth_mm": 17.4}, {"colony": "Coast", "bill_mm": 39.7, "flipper_mm": 192, "mass_g": 3740.0, "depth_mm": 18.6},
+  {"colony": "Island", "bill_mm": 46.7, "flipper_mm": 210, "mass_g": 4800.0, "depth_mm": 15.3}, {"colony": "Island", "bill_mm": 47.0, "flipper_mm": 220, "mass_g": 4850.0, "depth_mm": 15.3},
+  {"colony": "Island", "bill_mm": 49.7, "flipper_mm": 224, "mass_g": 5400.0, "depth_mm": 16.2}, {"colony": "Island", "bill_mm": 49.2, "flipper_mm": 218, "mass_g": 4790.0, "depth_mm": 14.7},
+  {"colony": "Island", "bill_mm": 48.4, "flipper_mm": 208, "mass_g": 5220.0, "depth_mm": 14.2}, {"colony": "Island", "bill_mm": 46.5, "flipper_mm": 210, "mass_g": 4310.0, "depth_mm": 14.0},
+  {"colony": "Island", "bill_mm": 47.2, "flipper_mm": 225, "mass_g": 5130.0, "depth_mm": 16.0}, {"colony": "Island", "bill_mm": 44.3, "flipper_mm": 212, "mass_g": 4800.0, "depth_mm": 14.7},
+  {"colony": "Island", "bill_mm": 42.6, "flipper_mm": 210, "mass_g": 4440.0, "depth_mm": 13.5}, {"colony": "Island", "bill_mm": 47.0, "flipper_mm": 227, "mass_g": 5090.0, "depth_mm": 15.6},
+  {"colony": "Island", "bill_mm": 49.3, "flipper_mm": 215, "mass_g": 4870.0, "depth_mm": 15.1}, {"colony": "Island", "bill_mm": 49.2, "flipper_mm": 228, "mass_g": 5500.0, "depth_mm": 16.3},
+  {"colony": "Island", "bill_mm": 52.7, "flipper_mm": 223, "mass_g": 5930.0, "depth_mm": 15.7}, {"colony": "Island", "bill_mm": 50.6, "flipper_mm": 221, "mass_g": 4910.0, "depth_mm": 14.9},
+  {"colony": "Island", "bill_mm": 47.8, "flipper_mm": 211, "mass_g": 4810.0, "depth_mm": 13.9}, {"colony": "Island", "bill_mm": 47.9, "flipper_mm": 211, "mass_g": 4950.0, "depth_mm": 14.3},
+  {"colony": "Island", "bill_mm": 45.2, "flipper_mm": 219, "mass_g": 4610.0, "depth_mm": 14.0}, {"colony": "Island", "bill_mm": 47.2, "flipper_mm": 212, "mass_g": 4590.0, "depth_mm": 14.4},
+  {"colony": "Island", "bill_mm": 44.7, "flipper_mm": 218, "mass_g": 4290.0, "depth_mm": 14.3}, {"colony": "Island", "bill_mm": 48.2, "flipper_mm": 218, "mass_g": 5480.0, "depth_mm": 15.1},
+  {"colony": "Ridge", "bill_mm": 44.4, "flipper_mm": 188, "mass_g": 3070.0, "depth_mm": 16.8}, {"colony": "Ridge", "bill_mm": 48.6, "flipper_mm": 197, "mass_g": 3960.0, "depth_mm": 18.1},
+  {"colony": "Ridge", "bill_mm": 47.4, "flipper_mm": 189, "mass_g": 3030.0, "depth_mm": 16.4}, {"colony": "Ridge", "bill_mm": 49.3, "flipper_mm": 198, "mass_g": 3830.0, "depth_mm": 18.1},
+  {"colony": "Ridge", "bill_mm": 45.7, "flipper_mm": 191, "mass_g": 3500.0, "depth_mm": 18.8}, {"colony": "Ridge", "bill_mm": 48.9, "flipper_mm": 192, "mass_g": 3180.0, "depth_mm": 17.1},
+  {"colony": "Ridge", "bill_mm": 50.1, "flipper_mm": 200, "mass_g": 3430.0, "depth_mm": 18.3}, {"colony": "Ridge", "bill_mm": 51.5, "flipper_mm": 200, "mass_g": 3900.0, "depth_mm": 18.9},
+  {"colony": "Ridge", "bill_mm": 50.5, "flipper_mm": 197, "mass_g": 3660.0, "depth_mm": 17.7}, {"colony": "Ridge", "bill_mm": 49.5, "flipper_mm": 196, "mass_g": 4100.0, "depth_mm": 19.6},
+  {"colony": "Ridge", "bill_mm": 49.4, "flipper_mm": 204, "mass_g": 3970.0, "depth_mm": 19.1}, {"colony": "Ridge", "bill_mm": 50.8, "flipper_mm": 201, "mass_g": 4270.0, "depth_mm": 20.3},
+  {"colony": "Ridge", "bill_mm": 45.0, "flipper_mm": 195, "mass_g": 3760.0, "depth_mm": 18.9}, {"colony": "Ridge", "bill_mm": 51.0, "flipper_mm": 194, "mass_g": 3990.0, "depth_mm": 19.2},
+  {"colony": "Ridge", "bill_mm": 47.8, "flipper_mm": 199, "mass_g": 3490.0, "depth_mm": 17.7}, {"colony": "Ridge", "bill_mm": 50.0, "flipper_mm": 200, "mass_g": 3660.0, "depth_mm": 18.8},
+  {"colony": "Ridge", "bill_mm": 45.3, "flipper_mm": 200, "mass_g": 3290.0, "depth_mm": 16.8}, {"colony": "Ridge", "bill_mm": 48.6, "flipper_mm": 200, "mass_g": 3290.0, "depth_mm": 17.9},
+  {"colony": "Ridge", "bill_mm": 51.8, "flipper_mm": 198, "mass_g": 4450.0, "depth_mm": 19.8}, {"colony": "Ridge", "bill_mm": 50.0, "flipper_mm": 197, "mass_g": 3350.0, "depth_mm": 17.7}
+ ]},
+ "title": {
+  "text": "Island birds are heavier, with longer flippers and shallower bills",
+  "subtitle": "Source: invented sample data"
+ },
+ "repeat": {
+  "row": [
+   "bill_mm",
+   "flipper_mm",
+   "mass_g"
+  ],
+  "column": [
+   "mass_g",
+   "flipper_mm",
+   "bill_mm"
+  ]
+ },
+ "spec": {
+  "width": 150,
+  "height": 110,
+  "mark": {
+   "type": "point",
+   "size": 14,
+   "opacity": 0.7
+  },
+  "encoding": {
+   "x": {
+    "field": {
+     "repeat": "column"
+    },
+    "type": "quantitative",
+    "scale": {
+     "zero": false
+    }
+   },
+   "y": {
+    "field": {
+     "repeat": "row"
+    },
+    "type": "quantitative",
+    "scale": {
+     "zero": false
+    }
+   },
+   "color": {
+    "field": "colony",
+    "type": "nominal"
+   }
+  }
+ }
+}

@@ -232,6 +232,15 @@ class BuildTests(unittest.TestCase):
         out = self.build("--chart", "line", "--target", "vega-lite", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price")
         self.assertEqual(json.loads(out)["encoding"]["x"]["type"], "temporal")
 
+    def test_vega_lite_accepts_dot_plot_slug(self):
+        # the kb slug is dot-plot; the builder used to know it only as "dot"
+        rc, out = run("build", "--chart", "dot-plot", "--target", "vega-lite", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales")
+        self.assertEqual(rc, 0)
+        spec = json.loads(out)
+        self.assertEqual(spec["mark"], "point")
+        rc, short = run("build", "--chart", "dot", "--target", "vega-lite", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales")
+        self.assertEqual(json.loads(short), spec)
+
     def test_vega_lite_data_by_url(self):
         out = self.build("--chart", "line", "--target", "vega-lite", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price", "--flag", "dataByUrl")
         self.assertEqual(json.loads(out)["data"], {"url": "prices.csv"})

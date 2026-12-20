@@ -1,0 +1,594 @@
+{
+ "intro": "Every chart type in the knowledge base, 83 in all. Each has a picture, what it is for, the command that made the picture, the formula that turns the data into marks, and notes from its knowledge base entry. `dev/build_gallery.py` in the main repository makes the pictures and these pages from `examples/gallery/`: 29 pictures come from `cw.py build`, and 54 from a hand-written Vega-Lite spec or matplotlib script rendered with `cw.py render`. All the data is invented. To choose a chart for a question, start from [How charts are picked and built](How-Charts-Are-Picked-And-Built).",
+ "page_note": "Each command runs from the root of a clone of the repository with `vl-convert-python` or `matplotlib` installed ([Install Python](Install-Python#optional-the-renderer-packages)). All the data is invented.",
+ "pages": [
+  {
+   "page": "Gallery-Trends-Over-Time",
+   "title": "Trends over time",
+   "blurb": "lines, areas, steps and their compact forms for a value that changes with time",
+   "thumb": "line",
+   "charts": [
+    "line",
+    "area",
+    "column",
+    "step",
+    "stacked-area",
+    "streamgraph",
+    "range-band",
+    "small-multiples",
+    "sparkline",
+    "horizon"
+   ]
+  },
+  {
+   "page": "Gallery-Ranks-Cycles-And-Schedules",
+   "title": "Ranks, cycles and schedules",
+   "blurb": "changes of order, seasonal patterns, prices, and things that start and end",
+   "thumb": "bump",
+   "charts": [
+    "slope",
+    "bump",
+    "connected-scatter",
+    "cycle-plot",
+    "calendar-heatmap",
+    "candlestick",
+    "gantt",
+    "timeline"
+   ]
+  },
+  {
+   "page": "Gallery-Magnitude-And-Ranking",
+   "title": "Magnitude and ranking",
+   "blurb": "how big each thing is, and which is biggest",
+   "thumb": "bar",
+   "charts": [
+    "bar",
+    "lollipop",
+    "dot-plot",
+    "grouped-bar",
+    "radar",
+    "radial-bar",
+    "parallel-coordinates",
+    "pictogram",
+    "word-cloud"
+   ]
+  },
+  {
+   "page": "Gallery-Part-To-Whole",
+   "title": "Part to whole",
+   "blurb": "how a total splits into parts",
+   "thumb": "waffle",
+   "charts": [
+    "pie",
+    "donut",
+    "stacked-bar",
+    "stacked-bar-100",
+    "waffle",
+    "marimekko",
+    "funnel",
+    "venn"
+   ]
+  },
+  {
+   "page": "Gallery-Distribution",
+   "title": "Distribution",
+   "blurb": "how values are spread, where they cluster, and how sure an estimate is",
+   "thumb": "raincloud",
+   "charts": [
+    "histogram",
+    "density",
+    "boxplot",
+    "violin",
+    "strip",
+    "beeswarm",
+    "raincloud",
+    "ridgeline",
+    "ecdf",
+    "qq",
+    "error-bars",
+    "population-pyramid"
+   ]
+  },
+  {
+   "page": "Gallery-Correlation",
+   "title": "Correlation",
+   "blurb": "how two or more measures move together",
+   "thumb": "scatter",
+   "charts": [
+    "scatter",
+    "bubble",
+    "heatmap",
+    "correlogram",
+    "splom",
+    "hexbin",
+    "density-2d",
+    "quadrant"
+   ]
+  },
+  {
+   "page": "Gallery-Deviation",
+   "title": "Deviation",
+   "blurb": "differences from zero, a target, a neutral point or an earlier value",
+   "thumb": "waterfall",
+   "charts": [
+    "diverging-bar",
+    "diverging-stacked-bar",
+    "waterfall",
+    "dumbbell",
+    "bullet"
+   ]
+  },
+  {
+   "page": "Gallery-Hierarchy",
+   "title": "Hierarchy",
+   "blurb": "things inside things, with or without sizes",
+   "thumb": "treemap",
+   "charts": [
+    "treemap",
+    "sunburst",
+    "icicle",
+    "circle-packing",
+    "tree",
+    "dendrogram"
+   ]
+  },
+  {
+   "page": "Gallery-Flow-And-Networks",
+   "title": "Flow and networks",
+   "blurb": "what moves between places or stages, and what is connected to what",
+   "thumb": "sankey",
+   "charts": [
+    "sankey",
+    "alluvial",
+    "chord",
+    "arc-diagram",
+    "network",
+    "adjacency-matrix",
+    "edge-bundling"
+   ]
+  },
+  {
+   "page": "Gallery-Maps",
+   "title": "Maps",
+   "blurb": "values that belong to places",
+   "thumb": "choropleth",
+   "charts": [
+    "choropleth",
+    "bubble-map",
+    "dot-density-map",
+    "flow-map",
+    "cartogram",
+    "hex-map",
+    "tile-grid-map"
+   ]
+  },
+  {
+   "page": "Gallery-Single-Values-And-Tables",
+   "title": "Single values and tables",
+   "blurb": "one number that matters, or exact numbers to look up",
+   "thumb": "stat-tile",
+   "charts": [
+    "stat-tile",
+    "gauge",
+    "table"
+   ]
+  }
+ ],
+ "charts": {
+  "line": {
+   "build": "--chart line --target vega-lite --data examples/gallery/data/visits.csv --x date --y visits --title \"Visits climbed through the autumn\" --source \"invented sample data\"",
+   "shows": "monthly site visits for 2026, one point per month, with the y axis starting near the lowest value",
+   "formula": "Each point sits at `(t_i, y_i)` and neighbours are joined by straight segments, so the slope of a segment is the rate of change `(y_(i+1) - y_i) / (t_(i+1) - t_i)`. The y axis need not start at zero, because position is read, not length."
+  },
+  "area": {
+   "build": "--chart area --target vega-lite --data examples/gallery/data/signups.csv --x date --y members --title \"Membership passed 3,800 by December\" --source \"invented sample data\"",
+   "shows": "a running total of members by month, filled down to zero",
+   "formula": "The top edge is the line `(t_i, y_i)` and the fill runs from `0` to `y_i`, so the shaded area between two dates is about `sum(y_i * dt)`. The baseline must be zero for the area to mean anything."
+  },
+  "column": {
+   "build": "--chart column --target vega-lite --data examples/gallery/data/orders.csv --x quarter --y orders --title \"Orders peak in the fourth quarter\" --source \"invented sample data\"",
+   "shows": "orders for eight quarters as vertical bars in time order",
+   "formula": "Bar height `h_i = k * v_i` from a zero baseline, one bar per period, kept in period order. Two bars compare as `h_a / h_b = v_a / v_b` only when the axis starts at zero."
+  },
+  "step": {
+   "build": "--chart step --target vega-lite --data examples/gallery/data/rate.csv --x date --y rate --title \"The rate fell in six quarter-point steps\" --source \"invented sample data\"",
+   "shows": "an interest rate that holds its level until the next decision",
+   "formula": "The value holds until the next change: `y(t) = y_i` for `t_i <= t < t_(i+1)`, drawn as a horizontal run and then a vertical jump of `y_(i+1) - y_i`."
+  },
+  "stacked-area": {
+   "build": "--chart stacked-area --target vega-lite --data examples/gallery/data/channels.csv --x date --y visits --series channel --title \"Search still brings most visits\" --source \"invented sample data\"",
+   "shows": "monthly visits split into three channels stacked on one another",
+   "formula": "Series k is drawn between `base_k(t) = y_1(t) + ... + y_(k-1)(t)` and `base_k(t) + y_k(t)`. The top edge is the total `sum_k y_k(t)`, and only the bottom series has a flat baseline."
+  },
+  "small-multiples": {
+   "build": "--chart small-multiples --target vega-lite --data examples/gallery/data/channels.csv --x date --y visits --series channel --title \"All three channels grew from September\" --source \"invented sample data\"",
+   "shows": "the same three channels, one small line chart each, side by side",
+   "formula": "The rows are split by the panel field into `n` subsets, and each subset is drawn with the same encoding in its own panel, laid out in `ceil(n / columns)` rows. Shared axes make panels comparable; independent axes show each shape."
+  },
+  "bar": {
+   "build": "--chart bar --target vega-lite --data examples/gallery/data/cafe.csv --x drink --y cups --title \"Latte and flat white lead the week\" --source \"invented sample data\"",
+   "shows": "cups sold per drink in one week, longest bar first",
+   "formula": "Bar length `L_i = k * v_i` from a zero baseline, sorted so that `v_1 >= v_2 >= ...`. The lie factor `(L_a / L_b) / (v_a / v_b)` is 1 only when the axis starts at zero."
+  },
+  "lollipop": {
+   "build": "--chart lollipop --target vega-lite --data examples/gallery/data/commute.csv --x city --y minutes --title \"Harbour has the longest commute\" --source \"invented sample data\"",
+   "shows": "average commute in minutes for ten towns, a thin stem and a dot each",
+   "formula": "A stem runs from `0` to `v_i` and a dot sits at `v_i`, sorted by value. The reading is the dot's position, the same as a bar's end, with less ink."
+  },
+  "dot-plot": {
+   "build": "--chart dot-plot --target vega-lite --data examples/gallery/data/scores.csv --x subject --y score --title \"Art and music score highest\" --source \"invented sample data\"",
+   "shows": "an average score per school subject as one dot on a shared scale",
+   "formula": "One dot per category at position `x_i = v_i` on a common scale, sorted by value. Because nothing is drawn as a length, the axis may start anywhere."
+  },
+  "pie": {
+   "build": "--chart pie --target vega-lite --data examples/gallery/data/answers.csv --x answer --y people --title \"A clear majority said yes\" --source \"invented sample data\"",
+   "shows": "three answers to one survey question as slices of a circle",
+   "formula": "Slice angle `theta_i = 360 * v_i / sum(v)` degrees, so the share is `p_i = v_i / sum(v)` and the slices add up to one whole."
+  },
+  "donut": {
+   "build": "--chart donut --target vega-lite --data examples/gallery/data/devices.csv --x device --y sessions --title \"Phones bring six sessions in ten\" --source \"invented sample data\"",
+   "shows": "sessions by device as a ring with a hole in the middle",
+   "formula": "Arc angle `theta_i = 360 * v_i / sum(v)` degrees, the same as a pie. The hole of radius `r_inner` removes the centre, so the share is read from arc length `r * theta_i`."
+  },
+  "grouped-bar": {
+   "build": "--chart grouped-bar --target vega-lite --data examples/gallery/data/sales.csv --x region --y sales --series product --title \"Bread leads everywhere but the East\" --source \"invented sample data\"",
+   "shows": "sales of three products in four regions, the products side by side inside each region",
+   "formula": "Each category band is split into `m` slots, one per series. Bar `(i, k)` has height `k * v_ik` from zero and sits at `x_i + (k - (m - 1) / 2) * w`."
+  },
+  "stacked-bar": {
+   "build": "--chart stacked-bar --target vega-lite --data examples/gallery/data/sales.csv --x region --y sales --series product --title \"The South sells the most in total\" --source \"invented sample data\"",
+   "shows": "the same sales with the three products stacked into one bar per region",
+   "formula": "Segment k of bar i runs from `base_ik = v_i1 + ... + v_i(k-1)` to `base_ik + v_ik`. The bar's full height is the total `T_i = sum_k v_ik`."
+  },
+  "stacked-bar-100": {
+   "build": "--chart stacked-bar-100 --target vega-lite --data examples/gallery/data/sales.csv --x region --y sales --series product --title \"Coffee is the biggest share only in the East\" --source \"invented sample data\"",
+   "shows": "the same sales as shares, so every bar is the same height",
+   "formula": "Each value becomes a share `p_ik = v_ik / sum_k v_ik`, and segment k runs from `p_i1 + ... + p_i(k-1)` to that plus `p_ik`. Every bar ends at 100%, so totals are no longer shown."
+  },
+  "heatmap": {
+   "build": "--chart heatmap --target vega-lite --data examples/gallery/data/rides.csv --x hours --y rides --series station --title \"Central is busy all day; Station and Harbour peak at the commute\" --source \"invented sample data\"",
+   "shows": "bike hires at six docking stations in five three-hour slots, darker for more",
+   "formula": "Cell `(i, j)` takes the colour `c((v_ij - v_min) / (v_max - v_min))` from a single-hue ramp. Rows and columns are categories; the colour is the only quantitative channel."
+  },
+  "histogram": {
+   "build": "--chart histogram --target vega-lite --data examples/gallery/data/waits.csv --x checkout --y minutes --title \"Most checkout waits are between four and ten minutes\" --source \"invented sample data\"",
+   "shows": "120 checkout waiting times sorted into bins of equal width",
+   "formula": "With bin width `h`, bin k covers `[b_k, b_k + h)` and its bar height is the count `n_k`. As a density the height is `n_k / (N * h)`, so the bar areas add up to 1."
+  },
+  "boxplot": {
+   "build": "--chart boxplot --target vega-lite --data examples/gallery/data/waits.csv --x checkout --y minutes --title \"Staffed tills have the longest and most varied waits\" --source \"invented sample data\"",
+   "shows": "the same waiting times as one box per kind of checkout",
+   "formula": "The box runs from the first quartile `Q1` to the third `Q3` with a line at the median. `IQR = Q3 - Q1`, the whiskers reach the furthest points inside `[Q1 - 1.5 * IQR, Q3 + 1.5 * IQR]`, and points beyond are drawn alone."
+  },
+  "strip": {
+   "build": "--chart strip --target vega-lite --data examples/gallery/data/waits.csv --x checkout --y minutes --title \"Every wait, one tick each\" --source \"invented sample data\"",
+   "shows": "every one of the 120 waiting times as a tick, one column per kind of checkout",
+   "formula": "One mark per observation at its own value `y_j`, in the column of its group. Nothing is summarised: `n` rows give `n` marks."
+  },
+  "scatter": {
+   "build": "--chart scatter --target vega-lite --data examples/gallery/data/study.csv --x hours --y score --title \"Scores rise with hours of study\" --source \"invented sample data\"",
+   "shows": "60 students by hours studied and test score",
+   "formula": "One point per row at `(x_i, y_i)`. The strength of a straight-line relation is Pearson's `r = sum((x_i - mx) * (y_i - my)) / sqrt(sum((x_i - mx)^2) * sum((y_i - my)^2))`."
+  },
+  "bubble": {
+   "build": "--chart bubble --target vega-lite --data examples/gallery/data/towns.csv --x income --y life --series people --title \"Richer towns live longer, whatever their size\" --source \"invented sample data\"",
+   "shows": "ten towns by income and life expectancy, with circle area for population",
+   "formula": "A point at `(x_i, y_i)` whose area follows the third value: `A_i = k * z_i`, so the radius is `r_i = sqrt(k * z_i / pi)`. Scaling the radius by `z` would square the difference."
+  },
+  "dumbbell": {
+   "build": "--chart dumbbell --target vega-lite --data examples/gallery/data/rents.csv --x city --y y2021 --y2 y2026 --title \"Harbour rents rose most; Westmoor fell\" --source \"invented sample data\"",
+   "shows": "monthly rent in six towns in 2021 and 2026, two dots joined by a line",
+   "formula": "Two dots per category at `a_i` and `b_i` on one scale, joined by a segment of length `|b_i - a_i|`. The gap is read directly, and neither dot needs a zero baseline."
+  },
+  "slope": {
+   "build": "--chart slope --target vega-lite --data examples/gallery/data/turnout.csv --x election --y turnout --series district --title \"Ashby turnout jumped nine points\" --source \"invented sample data\"",
+   "shows": "turnout in five districts at two elections, one line per district",
+   "formula": "Each entity is a segment from `(t_0, a_i)` to `(t_1, b_i)`. Its slope is `(b_i - a_i) / (t_1 - t_0)`: steeper means a bigger change, and crossing lines mean a change of order."
+  },
+  "waterfall": {
+   "build": "--chart waterfall --target vega-lite --data examples/gallery/data/bridge.csv --x step --y change --title \"New stores and prices lifted profit; costs took most of it back\" --source \"invented sample data\"",
+   "shows": "a profit bridge from last year's profit through five signed changes",
+   "formula": "Each floating bar starts where the last one ended: `start_i = a_1 + ... + a_(i-1)` and `end_i = start_i + a_i`. The final end is the total `sum(a)`."
+  },
+  "calendar-heatmap": {
+   "build": "--chart calendar-heatmap --target vega-lite --data examples/gallery/data/steps.csv --x date --y steps --title \"Weekend steps run higher all spring\" --source \"invented sample data\"",
+   "shows": "daily step counts for 26 weeks, one column per week and one row per weekday",
+   "formula": "The cell for date `d` sits at column `week(d)` and row `weekday(d)`, and its colour is `c(v_d)` on a single-hue ramp."
+  },
+  "diverging-bar": {
+   "build": "--chart diverging-bar --target vega-lite --data examples/gallery/data/change.csv --x category --y change --title \"Energy rose most; phones fell most\" --source \"invented sample data\"",
+   "shows": "the yearly price change for eight kinds of spending, rises to the right and falls to the left",
+   "formula": "Bar i runs from the reference `r` to `v_i`, so its signed length is `d_i = v_i - r` (here `r = 0`). The side and the colour both carry the sign."
+  },
+  "bullet": {
+   "build": "--chart bullet --target vega-lite --data examples/gallery/data/kpis.csv --x kpi --y actual --y2 target --series poor --title \"Only margin is ahead of target\" --source \"invented sample data\"",
+   "shows": "four measures, each with its actual value, its target mark and a band for the poor range",
+   "formula": "The bar length is the actual value `a`, the tick sits at the target `t`, and the grey band ends at a threshold `q`. Attainment is `a / t`, and the gap to target is `a - t`."
+  },
+  "range-band": {
+   "build": "--chart range-band --target vega-lite --data examples/gallery/data/band.csv --x date --y low --y2 high --series mean --title \"The forecast range widens little over the year\" --source \"invented sample data\"",
+   "shows": "a monthly central value with a shaded band from a low bound to a high bound",
+   "formula": "The band fills between `lo(t)` and `hi(t)` and the line is the centre `m(t)`. For an interval around a mean the bounds are `m(t) -/+ z * se(t)`; the caption must say which interval it is."
+  },
+  "connected-scatter": {
+   "build": "--chart connected-scatter --target vega-lite --data examples/gallery/data/phillips.csv --x unemployment --y inflation --series year --title \"Inflation spiked in 2022, then eased as unemployment crept up\" --source \"invented sample data\"",
+   "shows": "unemployment against inflation for eight years, the points joined in year order",
+   "formula": "Points `(x(t_i), y(t_i))` are joined in time order `t_1 < t_2 < ...`, not in x order. Each segment is the move `(x_(i+1) - x_i, y_(i+1) - y_i)` between two periods."
+  },
+  "bump": {
+   "build": "--chart bump --target vega-lite --data examples/gallery/data/league.csv --x round --y rank --series team --title \"Herons climbed from third to first\" --source \"invented sample data\"",
+   "shows": "five teams' league positions after each of five rounds, first place on top",
+   "formula": "For each period the values are ranked: `rank_i(t) = 1 + count(j : v_j(t) > v_i(t))`. The line joins `(t, rank_i(t))` on a reversed axis, so rank 1 is at the top and sizes of gaps are dropped."
+  },
+  "streamgraph": {
+   "src": "examples/gallery/src/streamgraph.py",
+   "shows": "weekly listening hours for five music genres over a year, stacked around a wandering centre line",
+   "formula": "The layers are stacked as in a stacked area, but the baseline moves: `g_0(t) = -(1 / (n + 1)) * sum_i (n - i + 1) * y_i(t)` (the wiggle baseline of Byron and Wattenberg 2008), which keeps the slopes of the layers small. Thickness is the value; position is not."
+  },
+  "sparkline": {
+   "src": "examples/gallery/src/sparkline.vl.json",
+   "shows": "thirty days of one measure as a word-sized line with a dot and a label on the last value",
+   "formula": "The points `(t_i, y_i)` are drawn with the y axis fitted to `[min(y), max(y)]` and no axes, ticks or grid. The reader takes the shape and the last value `y_n`, nothing else."
+  },
+  "horizon": {
+   "src": "examples/gallery/src/horizon.py",
+   "shows": "six rooms' temperature differences from normal over 120 hours, each folded into a thin strip",
+   "formula": "With band height `h`, band b shows `clip(|y| - b * h, 0, h)` for `b = 0, 1, 2`, drawn on top of one another in darker shades, with blue for `y > 0` and red for `y < 0`. A strip one third as tall keeps the same vertical resolution."
+  },
+  "candlestick": {
+   "src": "examples/gallery/src/candlestick.vl.json",
+   "shows": "thirty trading days of an invented share, one candle per day",
+   "formula": "For each day the thin line runs from `low` to `high` and the body from `open` to `close`. The body's colour is the sign of `close - open`."
+  },
+  "cycle-plot": {
+   "src": "examples/gallery/src/cycle-plot.py",
+   "shows": "five years of quarterly sales regrouped so that each quarter has its own small line, with that quarter's mean dashed",
+   "formula": "The series `y(year, season)` is regrouped by season: panel s plots `y(year, s)` against year and draws that season's mean `m_s = (1 / Y) * sum_year y(year, s)`. The season effect is `m_s` minus the overall mean."
+  },
+  "gantt": {
+   "src": "examples/gallery/src/gantt.py",
+   "shows": "six tasks of a project as bars from their start date to their end date, with a line for today",
+   "formula": "Task i is a bar from `start_i` to `end_i` on a time axis, so its length is the duration `end_i - start_i`. Two tasks overlap when `start_a < end_b` and `start_b < end_a`."
+  },
+  "timeline": {
+   "src": "examples/gallery/src/timeline.py",
+   "shows": "eight dated events in a product's first two years on one time axis",
+   "formula": "Each event is a mark at `x = date_i` on a single time axis. Only the order and the gaps `date_(i+1) - date_i` carry information; the height of a label is only there to keep labels apart."
+  },
+  "parallel-coordinates": {
+   "src": "examples/gallery/src/parallel-coordinates.py",
+   "shows": "eight laptops across five measures, one line per laptop and one highlighted",
+   "formula": "Each axis j is rescaled on its own: `u_ij = (x_ij - min_j) / (max_j - min_j)`. Item i is the polyline through `(j, u_ij)`, so lines that cross between two axes mean the two measures move in opposite directions."
+  },
+  "pictogram": {
+   "src": "examples/gallery/src/pictogram.py",
+   "shows": "households with each kind of pet out of every 100, one circle for every five households",
+   "formula": "With a unit of `u`, a value `v` is shown as `v / u` icons (here `u = 5`), with a part icon for the remainder. The reader counts icons: `value = icons * u`."
+  },
+  "radar": {
+   "src": "examples/gallery/src/radar.py",
+   "shows": "two phones scored from 0 to 10 on six features, as two polygons",
+   "formula": "Axis k of n points at the angle `theta_k = 2 * pi * k / n`, and a value `v_k` sits at radius `r_k = v_k / v_max`. The enclosed area `(1 / 2) * sin(2 * pi / n) * sum_k r_k * r_(k+1)` depends on the order of the axes, so compare the spokes, not the areas."
+  },
+  "radial-bar": {
+   "src": "examples/gallery/src/radial-bar.py",
+   "shows": "average rainfall for each month as twelve bars around a circle",
+   "formula": "Category k of n sits at the angle `theta_k = 2 * pi * k / n` and its bar runs outward from an inner radius `r_0` to `r_0 + k * v_k`. Outer bars are wider for the same value, so the lengths are not on a common baseline."
+  },
+  "word-cloud": {
+   "src": "examples/gallery/src/word-cloud.py",
+   "shows": "the 30 most common words in a set of cafe reviews, larger for more mentions",
+   "formula": "Font size follows the square root of the count, `size_i = s_min + (s_max - s_min) * sqrt(c_i / c_max)`, so that a word's area roughly follows its count. Each word is then placed at the first free spot along a spiral; position and colour mean nothing."
+  },
+  "density": {
+   "src": "examples/gallery/src/density.vl.json",
+   "shows": "waiting times at three kinds of checkout as three smooth overlapping curves",
+   "formula": "A kernel density estimate: `f(x) = (1 / (n * h)) * sum_i K((x - x_i) / h)`, with a Gaussian kernel `K` and bandwidth `h`. The area under each curve is 1, and a larger `h` gives a smoother curve."
+  },
+  "violin": {
+   "src": "examples/gallery/src/violin.py",
+   "shows": "exam scores in three classes, with the width of each shape showing where scores cluster",
+   "formula": "The half-width at value y is `w(y) = k * f(y)`, where `f` is the kernel density estimate `(1 / (n * h)) * sum_i K((y - y_i) / h)`, mirrored about the centre line. The thick bar inside runs from `Q1` to `Q3` and the line marks the median."
+  },
+  "beeswarm": {
+   "src": "examples/gallery/src/beeswarm.py",
+   "shows": "150 runners' finish times in three age groups, every runner one dot",
+   "formula": "Each point keeps its exact value on the value axis. On the other axis it takes the smallest offset `dx` for which it touches no earlier point: `(dx - dx_j)^2 + (y - y_j)^2 >= d^2` for every placed point j, where `d` is the dot's diameter."
+  },
+  "raincloud": {
+   "src": "examples/gallery/src/raincloud.py",
+   "shows": "reaction times under three conditions, each shown three ways at once",
+   "formula": "Three layers of the same sample: a half violin `w(y) = k * f(y)` from the kernel density estimate, a box from `Q1` to `Q3` with the median, and the raw points jittered by a random offset on the category axis."
+  },
+  "ridgeline": {
+   "src": "examples/gallery/src/ridgeline.py",
+   "shows": "the spread of daily high temperatures for each month, twelve overlapping ridges",
+   "formula": "Row g is drawn on the baseline `b_g = g * step`, and its ridge is `b_g + s * f_g(x)`, where `f_g` is that group's kernel density estimate and `s` is large enough for neighbouring ridges to overlap. Heights are comparable within a ridge, not across the page."
+  },
+  "ecdf": {
+   "src": "examples/gallery/src/ecdf.vl.json",
+   "shows": "the share of waits at or below each number of minutes, one stepped line per kind of checkout",
+   "formula": "The empirical cumulative distribution: `F(x) = (number of x_i <= x) / n`, a step of `1 / n` at every observation. The median is where `F(x) = 0.5`, and no bin width or bandwidth has to be chosen."
+  },
+  "qq": {
+   "src": "examples/gallery/src/qq.py",
+   "shows": "200 delivery times against the quantiles of a normal distribution, with the line a normal sample would follow",
+   "formula": "Sort the sample and plot the i-th smallest value `x_(i)` against the theoretical quantile `q_i = Finv((i - 0.5) / n)`, where `Finv` is the inverse of the reference distribution's CDF. Points on a straight line mean the sample follows that distribution up to location and scale."
+  },
+  "error-bars": {
+   "src": "examples/gallery/src/error-bars.vl.json",
+   "shows": "mean satisfaction with six council services, each with its 95% confidence interval",
+   "formula": "Each mean `m` is a dot with a bar from `m - z * s / sqrt(n)` to `m + z * s / sqrt(n)`, with `z = 1.96` for a 95% confidence interval. The same bar can mean one standard deviation or one standard error instead, so the axis title must say which."
+  },
+  "population-pyramid": {
+   "src": "examples/gallery/src/population-pyramid.py",
+   "shows": "a town's residents by ten-year age band, women to the left and men to the right",
+   "formula": "For age band a, the left bar has length `F_a / N` and the right bar `M_a / N`, both measured from the centre line, where `N` is the whole population. The sex ratio of a band is `M_a / F_a`."
+  },
+  "choropleth": {
+   "src": "examples/gallery/src/choropleth.py",
+   "shows": "the share of homes with solar panels in the nine districts of an invented island",
+   "formula": "Each region is filled with `c(rate_r)`, where the rate is a ratio such as `count_r / population_r`, on a sequential colour ramp. Mapping raw counts instead would mostly show where people live."
+  },
+  "bubble-map": {
+   "src": "examples/gallery/src/bubble-map.py",
+   "shows": "the population of nine towns on the same invented island, one circle per town",
+   "formula": "A circle at each place `(x_r, y_r)` with its area proportional to the count: `r = sqrt(k * v / pi)`. Counts go on circles and rates go on a choropleth."
+  },
+  "dot-density-map": {
+   "src": "examples/gallery/src/dot-density-map.py",
+   "shows": "one dot for every 250 residents of the island, scattered inside each district",
+   "formula": "Region r gets `round(v_r / u)` dots at random positions inside its boundary, where one dot stands for `u` units (here `u = 250` residents). Density of ink then follows density of people; a single dot's position means nothing."
+  },
+  "flow-map": {
+   "src": "examples/gallery/src/flow-map.py",
+   "shows": "daily commuters into the island's main town from the other eight, thicker lines for more people",
+   "formula": "A line from each origin `(x_o, y_o)` to the destination `(x_d, y_d)` with width `w = k * v_od`. Width is the only quantitative channel; the curve of a line is only there to keep lines apart."
+  },
+  "cartogram": {
+   "src": "examples/gallery/src/cartogram.py",
+   "shows": "the island's districts twice: by land area on the left, and as circles sized by residents on the right",
+   "formula": "A Dorling cartogram: region r becomes a circle of radius `sqrt(k * v_r / pi)`, started at the region's centre and then moved by the smallest amount that leaves no two circles overlapping, `dist(a, b) >= r_a + r_b`. Area now carries the weight, and colour can carry a rate."
+  },
+  "hex-map": {
+   "src": "examples/gallery/src/hex-map.py",
+   "shows": "6,000 bike hires on the island counted in hexagons of equal area",
+   "formula": "The plane is tiled with regular hexagons of side `a` and area `(3 * sqrt(3) / 2) * a^2`, each point is assigned to the hexagon whose centre is nearest, and the hexagon is filled with `c(n_hex)`. Equal areas make the counts comparable as densities."
+  },
+  "tile-grid-map": {
+   "src": "examples/gallery/src/tile-grid-map.py",
+   "shows": "the 50 US states and DC as equal squares, coloured by Census Bureau region",
+   "formula": "Every region gets one tile of the same size at a hand-assigned cell `(col_r, row_r)` that keeps neighbours roughly in place, and the tile is filled with `c(v_r)`. Area carries nothing, so small regions count as much as large ones."
+  },
+  "correlogram": {
+   "src": "examples/gallery/src/correlogram.vl.json",
+   "shows": "Pearson correlations between four body measures of 60 invented seabirds",
+   "formula": "Cell `(i, j)` shows `r_ij = cov(x_i, x_j) / (s_i * s_j)` on a diverging colour scale fixed at `[-1, 1]`, with white at 0. The matrix is symmetric, `r_ij = r_ji`, and the diagonal is 1."
+  },
+  "splom": {
+   "src": "examples/gallery/src/splom.vl.json",
+   "shows": "three body measures of the same seabirds, every pair plotted against each other, coloured by colony",
+   "formula": "For p variables the panel in row i and column j is the scatter of `(x_j, x_i)`, giving `p * p` panels, or `p * (p - 1) / 2` distinct pairs. Panels in one row share a y axis and panels in one column share an x axis."
+  },
+  "hexbin": {
+   "src": "examples/gallery/src/hexbin.py",
+   "shows": "20,000 taxi trips by distance and fare, counted in hexagons",
+   "formula": "Each point `(x, y)` is assigned to the nearest hexagon centre on a regular hexagonal grid, and each hexagon is coloured by its count `n_hex`. Dividing by the hexagon's area turns the count into a density."
+  },
+  "density-2d": {
+   "src": "examples/gallery/src/density-2d.py",
+   "shows": "600 eruptions by length and by the wait before them, as filled contours with the points underneath",
+   "formula": "A two-dimensional kernel density estimate: `f(x, y) = (1 / (n * hx * hy)) * sum_i K((x - x_i) / hx) * K((y - y_i) / hy)`. The contours join points of equal `f`, so each ring encloses a region of higher density."
+  },
+  "quadrant": {
+   "src": "examples/gallery/src/quadrant.py",
+   "shows": "twelve feature ideas placed by effort and by value, with the low-effort, high-value corner shaded",
+   "formula": "A scatter of `(x_i, y_i)` cut by two reference lines `x = x_0` and `y = y_0`. The quadrant of a point is the pair of signs `(sign(x_i - x_0), sign(y_i - y_0))`; where the cuts sit is a judgement, so say how they were chosen."
+  },
+  "diverging-stacked-bar": {
+   "src": "examples/gallery/src/diverging-stacked-bar.py",
+   "shows": "answers on a five-point agreement scale to five statements about work",
+   "formula": "Each row adds up to 100%, and the bar is shifted so that the middle of the neutral answer sits on zero: `left = -(p_1 + p_2 + p_3 / 2)`. Agreement then extends to the right, disagreement to the left, and rows are sorted by `p_4 + p_5`."
+  },
+  "treemap": {
+   "src": "examples/gallery/src/treemap.py",
+   "shows": "a household's monthly spending, one rectangle per item, grouped and coloured by category",
+   "formula": "A node of value `v` inside a parent of value `V` and area `A` gets the area `A * v / V`, so every rectangle's area is proportional to its value all the way down. The picture uses slice-and-dice: each rectangle is cut along its longer side, largest part first."
+  },
+  "sunburst": {
+   "src": "examples/gallery/src/sunburst.py",
+   "shows": "the same household spending as two rings, categories inside and items outside",
+   "formula": "A node spans the angle `360 * v / V_root` degrees and sits in the ring for its depth, between radii `d * w` and `(d + 1) * w`; children share their parent's angular span. Angles are comparable across rings, areas are not."
+  },
+  "icicle": {
+   "src": "examples/gallery/src/icicle.py",
+   "shows": "a disk's folders as three rows of rectangles, each child directly under its parent",
+   "formula": "A node at depth d is a rectangle in row d whose width is `W * v / V_root`, with `v` the sum of its leaves; children are laid side by side under their parent. All rectangles share one length scale, which makes sizes easier to compare than in a sunburst."
+  },
+  "circle-packing": {
+   "src": "examples/gallery/src/circle-packing.py",
+   "shows": "a company's teams as circles sized by headcount, packed inside their department's circle",
+   "formula": "A leaf of value `v` is a circle of radius `r = sqrt(k * v / pi)`, placed so that no two leaves overlap. Each parent is the smallest circle that encloses its children, so a parent's area is larger than the sum of its children's."
+  },
+  "tree": {
+   "src": "examples/gallery/src/tree.py",
+   "shows": "a small company's reporting lines, from the CEO on the left to the teams on the right",
+   "formula": "A node's x position is its depth. Leaves take consecutive rows, and a parent sits at the mean row of its children: `y_parent = mean(y_child)`. Only the links carry information; there is no quantity."
+  },
+  "dendrogram": {
+   "src": "examples/gallery/src/dendrogram.py",
+   "shows": "ten cheeses clustered by five taste scores, joined at the height where their groups merge",
+   "formula": "Agglomerative clustering: start with one cluster per item and keep merging the two closest clusters. With average linkage the distance between clusters A and B is `(1 / (|A| * |B|)) * sum_(a in A) sum_(b in B) dist(a, b)`, and each join is drawn at that height."
+  },
+  "waffle": {
+   "src": "examples/gallery/src/waffle.py",
+   "shows": "how an invented country's electricity is generated, as 100 squares of one percent each",
+   "formula": "A grid of N cells (here 100) in which category i fills `round(N * v_i / sum(v))` cells in reading order. The reader counts cells: `share = cells / N`."
+  },
+  "marimekko": {
+   "src": "examples/gallery/src/marimekko.py",
+   "shows": "four market segments, with column width for the segment's size and stacked height for each brand's share of it",
+   "formula": "Column j has width `w_j = T_j / sum(T)`, with `T_j` the segment total, and inside it segment i has height `h_ij = v_ij / T_j`. The area `w_j * h_ij = v_ij / sum(T)` is that cell's share of the grand total."
+  },
+  "funnel": {
+   "src": "examples/gallery/src/funnel.py",
+   "shows": "visitors remaining at each of five stages of a sign-up flow",
+   "formula": "Stage k is a centred bar of width `k * n_k`. The step conversion is `n_k / n_(k-1)` and the overall conversion is `n_last / n_first`; a value can only fall or stay the same from one stage to the next."
+  },
+  "venn": {
+   "src": "examples/gallery/src/venn.py",
+   "shows": "200 survey respondents by which of two streaming services they use",
+   "formula": "Each set is a circle, and the overlap holds the members of both: `|A or B| = |A| + |B| - |A and B|`. The circles here are a fixed size with the counts printed; a diagram with areas drawn to scale is an Euler diagram."
+  },
+  "stat-tile": {
+   "src": "examples/gallery/src/stat-tile.py",
+   "shows": "three headline numbers, each with its change on last month and a twelve-month sparkline",
+   "formula": "One number `v_now` set large, with its change on the comparison period: `delta = (v_now - v_prev) / v_prev`. The colour of the change follows whether a rise is good for that measure, not its sign."
+  },
+  "gauge": {
+   "src": "examples/gallery/src/gauge.py",
+   "shows": "one value, a disk that is 72% full, as a needle on a half circle with three coloured ranges",
+   "formula": "The needle sits at the angle `theta = theta_min + (v - v_min) / (v_max - v_min) * (theta_max - theta_min)`. It shows one number against fixed thresholds, which a bullet chart does in a fraction of the space."
+  },
+  "table": {
+   "src": "examples/gallery/src/table.py",
+   "shows": "six products with exact revenue, sorted, with an inline bar and a signed change column",
+   "formula": "No encoding beyond the numbers: rows sorted by the key column, numbers right-aligned so digits line up by place value. The inline bar has length `k * v_i / v_max`."
+  },
+  "sankey": {
+   "src": "examples/gallery/src/sankey.py",
+   "shows": "where a household's energy comes from and what it is used for, with ribbon width for kWh",
+   "formula": "A link's width is proportional to its flow, `w_ab = k * f_ab`, and a node's height is `k * max(inflow, outflow)`. At a node where nothing is lost, `sum(inflow) = sum(outflow)`."
+  },
+  "alluvial": {
+   "src": "examples/gallery/src/alluvial.py",
+   "shows": "how 1,000 voters moved between three parties over three elections",
+   "formula": "At each stage the cohort is partitioned into categories, and a block's height is its count `n_(stage, category)`. A ribbon between neighbouring stages has thickness `n(a -> b)`, and every stage adds up to the same total N."
+  },
+  "chord": {
+   "src": "examples/gallery/src/chord.py",
+   "shows": "yearly moves between five regions, with the three largest flows drawn strongly",
+   "formula": "From a flow matrix `m_ij` (row sends, column receives), region i gets an arc of length proportional to `sum_j (m_ij + m_ji)`. The ribbon for i to j covers `m_ij` of arc at i's end and the same `m_ij` inside j's arc."
+  },
+  "arc-diagram": {
+   "src": "examples/gallery/src/arc-diagram.py",
+   "shows": "ten characters of a play on one line, with an arc for each pair that shares a scene",
+   "formula": "Nodes sit on a line at positions `x_i`. A link between i and j is a half circle centred at `(x_i + x_j) / 2` with radius `|x_j - x_i| / 2`, and its line width follows the link's weight. The order of the nodes decides how readable it is."
+  },
+  "network": {
+   "src": "examples/gallery/src/network.py",
+   "shows": "16 club members and who knows whom, laid out by a spring simulation",
+   "formula": "Positions come from a force-directed layout (Fruchterman and Reingold 1991): every pair of nodes repels with force `k^2 / d` and every edge pulls with force `d^2 / k`, where `d` is the distance and `k` the ideal edge length. Distance on the page is therefore only a rough guide to closeness."
+  },
+  "adjacency-matrix": {
+   "src": "examples/gallery/src/adjacency-matrix.vl.json",
+   "shows": "messages sent between eight people in two teams, senders in rows and receivers in columns",
+   "formula": "Cell `(i, j)` is coloured by the weight `w_ij` of the link from i to j, and left empty when there is none. An undirected network gives a symmetric matrix; ordering rows and columns by cluster brings groups out as blocks on the diagonal."
+  },
+  "edge-bundling": {
+   "src": "examples/gallery/src/edge-bundling.py",
+   "shows": "imports between 24 source files in four packages, with the links pulled toward the packages they pass through",
+   "formula": "Leaves sit on a circle, and a link from a to b is a smooth curve whose control points are the path from a up the hierarchy to the common ancestor and down to b. Each control point is relaxed by the bundling strength `beta`: `P'_i = beta * P_i + (1 - beta) * (P_0 + (i / (n - 1)) * (P_(n-1) - P_0))` (Holten 2006)."
+  }
+ }
+}

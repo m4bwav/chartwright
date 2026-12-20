@@ -4,6 +4,21 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261220-2 · 2026-12-20 · Chart gallery; three Vega-Lite recipes corrected; dot-plot slug in the builder
+- because: user request (a gallery page for every chart type, with pictures, notes, recipes and formulas)
+- files: examples/gallery/ (gallery.json, data/, src/), dev/build_gallery.py, tests/test_gallery.py, scripts/cw.py (build_vega_lite), tests/test_cw.py, kb/charts/sparkline.md, kb/charts/density.md, kb/charts/error-bars.md (Build: vega-lite; Notes)
+- One example per chart type, 29 through `cw.py build` and 54 hand-written. Rendering the kb's own Vega-Lite recipes showed three that did not draw what they said (vl-convert 1.9.0): sparkline kept its axes, density stacked its areas, error bars sorted alphabetically. Each recipe is corrected with the reason beside it. The Vega-Lite builder takes `dot-plot` as well as `dot`.
+
+### C-20261220-1 · 2026-12-20 · --log-y and --partial-from build flags
+- because: user request (OpenAlex works per year: values span 150 thousand to 44 million, last year cut at the snapshot date)
+- files: scripts/cw.py (build), references/build-and-verify.md (Build), tests/test_cw.py
+- Log axis titled as such (Engebretsen and Kennedy 2020 ch. 12); partial period dashed through the forecast drawing with its own labels.
+
+### C-20261218-1 · 2026-12-18 · Mermaid 13 noted as a browserless render route
+- because: R-20261218-1
+- files: kb/targets/mermaid.md (Render), skills/chartwright/RESEARCH.md (Open questions, Findings log)
+- One line in the Mermaid target's Render section; cw.py and SKILL.md unchanged.
+
 ### C-20261205-1 · 2026-12-05 · Annotation budget in Verify
 - because: harvest viz-sim-single-source (Aaryan1524/Visualize, MIT, method only); threewright 1.40.0 checks the same budget with `tw explain`
 - files: references/build-and-verify.md (Verify)
