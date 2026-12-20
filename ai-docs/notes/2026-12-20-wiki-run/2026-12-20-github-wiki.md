@@ -17,13 +17,13 @@ Follows `ai-docs/notes/2026-10-03-wiki-run/2026-10-03-github-wiki.md` (the first
 - Gallery: `Gallery.md` (index with a thumbnail per group and an A to Z list) and 11 group pages, 83 chart types, one picture each in the wiki's `images/` folder (6.0 MB). Every item has the chart's question and "excels at" line, what the picture shows, the picture, the command that made it, a formula, and notes from the kb entry (family, first "when not to use" line, first substitute, evidence, limits, target support, dated notes).
 - The pages and pictures are generated: `python dev/build_gallery.py images --out <wiki>/images` and `python dev/build_gallery.py pages --wiki <wiki>` from `examples/gallery/gallery.json`. 29 pictures come from `cw.py build` (Vega-Lite), 8 from hand-written Vega-Lite specs taken from the kb recipes, 46 from hand-written matplotlib scripts. All sample data is invented and each picture carries a source line saying so; `tile-grid-map.py` uses the US Census Bureau regions.
 - Other pages: Home, sidebar, footer, Commands, Recipes, Getting-Started, Development, Versions-and-Upgrading, How-Charts-Are-Picked-And-Built, How-The-Skills-Work, Render-Targets, Install-Python and Install-Node were updated from 0.8.4 to 1.7.0.
-- While the `chart-gallery` branch is unmerged, the gallery pages were generated with `--ref chart-gallery`, so their source links and clone command name the branch. After the merge run `pages` again without `--ref`, update the footer, Home and the last line of the Versions table note, and push the wiki.
+- The gallery pages were first generated with `--ref chart-gallery`, so that their source links worked before the merge. With pull request #37 merged they were generated again without `--ref` (links to `master`), and the footer, Home and the note under the Versions table were updated to 1.7.1.
 
 ## Where the pages are
 
 `../chartwright.wiki`, branch `master`, remote https://github.com/m4bwav/chartwright.wiki.git. LF, no BOM.
 
-The session that wrote the pages could not push to the wiki repository (its git access covered `m4bwav/chartwright` only). The finished wiki commit (81ed1c6, on top of the wiki's 77c866c) is parked on the branch `wiki-chart-gallery` of the main repository. To publish it: in a clone of the wiki, `git pull https://github.com/m4bwav/chartwright.git wiki-chart-gallery`, then `git push`. Delete the holding branch afterwards. Until then the README's gallery thumbnails, which load from the wiki, show nothing, and `wikiwright.py live` has not been run.
+The session that wrote the pages could not push to the wiki repository (its git access covered `m4bwav/chartwright` only). The finished wiki commits (on top of the wiki's 77c866c) are parked on the branch `wiki-chart-gallery` of the main repository. To publish it: in a clone of the wiki, `git pull https://github.com/m4bwav/chartwright.git wiki-chart-gallery`, then `git push`. Delete the holding branch afterwards. Until then the README's gallery thumbnails, which load from the wiki, show nothing, and `wikiwright.py live` has not been run.
 
 ## How the examples were verified
 
