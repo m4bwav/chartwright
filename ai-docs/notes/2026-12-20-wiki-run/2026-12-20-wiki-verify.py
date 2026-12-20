@@ -149,7 +149,7 @@ python scripts/cw.py build --chart line --target vega-lite --data prices.csv --x
 python scripts/cw.py lint line.vl.json
 python scripts/cw.py build --chart line --target vega-lite --data prices.csv --x date --y price --title "Prices are forecast to ease after April" --source "Shop ledger, 2026" --forecast-from 2026-05-01 --out forecast.vl.json
 python scripts/cw.py lint forecast.vl.json
-python scripts/cw.py build --chart bar --target mermaid --data prices.csv --x date --y price --source "Shop ledger, 2026" | head -1
+python scripts/cw.py build --chart bar --target mermaid --data prices.csv --x date --y price --source "Shop ledger, 2026" | grep "^note"
 """),
     ("cmd-build-log", {"works.csv": GROWTH}, """
 python scripts/cw.py build --chart line --target vega-lite --data works.csv --x year --y works --title "Works doubled every year; 2026 is not over" --source "Library catalogue, October 2026" --log-y --partial-from 2026 --out works.vl.json
@@ -243,7 +243,7 @@ python scripts/cw.py index
 """),
     ("cmd-new-target", {}, """
 python scripts/cw.py new-target svgsketch --name "Hand-drawn SVG" --kind image
-python scripts/cw.py validate | head -3
+python scripts/cw.py validate | grep -c "no support entry for target 'svgsketch'"
 python scripts/cw.py validate | tail -1
 """),
     # How charts are picked and built
