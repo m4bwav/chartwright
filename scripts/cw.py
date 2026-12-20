@@ -740,6 +740,7 @@ def _vl_composed(chart, rows, x, y, series, base):
 
 
 def build_vega_lite(chart, rows, x, y, series, title, data_path):
+    chart = {"dot-plot": "dot"}.get(chart, chart)  # the kb slug is dot-plot; "dot" stays as the short form
     if chart not in VL_MARKS and chart not in VL_COMPOSED:
         raise ValueError(f"vega-lite has no recipe for '{chart}'")
     xk = "temporal" if all(_is_time(r[x]) for r in rows) else ("quantitative" if all(_num(r[x]) is not None for r in rows) else "nominal")

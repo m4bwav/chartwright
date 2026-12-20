@@ -1,0 +1,84 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+ "data": {"values": [
+  {"var1": "Bill length", "var2": "Bill length", "r": 1.0}, {"var1": "Bill length", "var2": "Flipper length", "r": 0.62},
+  {"var1": "Bill length", "var2": "Body mass", "r": 0.47}, {"var1": "Bill length", "var2": "Bill depth", "r": -0.15},
+  {"var1": "Flipper length", "var2": "Bill length", "r": 0.62}, {"var1": "Flipper length", "var2": "Flipper length", "r": 1.0},
+  {"var1": "Flipper length", "var2": "Body mass", "r": 0.86}, {"var1": "Flipper length", "var2": "Bill depth", "r": -0.62},
+  {"var1": "Body mass", "var2": "Bill length", "r": 0.47}, {"var1": "Body mass", "var2": "Flipper length", "r": 0.86},
+  {"var1": "Body mass", "var2": "Body mass", "r": 1.0}, {"var1": "Body mass", "var2": "Bill depth", "r": -0.54},
+  {"var1": "Bill depth", "var2": "Bill length", "r": -0.15}, {"var1": "Bill depth", "var2": "Flipper length", "r": -0.62},
+  {"var1": "Bill depth", "var2": "Body mass", "r": -0.54}, {"var1": "Bill depth", "var2": "Bill depth", "r": 1.0}
+ ]},
+ "title": {
+  "text": "Bill depth falls as the other three measures rise",
+  "subtitle": "Source: invented sample data"
+ },
+ "width": 320,
+ "height": 320,
+ "encoding": {
+  "x": {
+   "field": "var1",
+   "type": "nominal",
+   "sort": [
+    "Bill length",
+    "Flipper length",
+    "Body mass",
+    "Bill depth"
+   ],
+   "title": null,
+   "axis": {
+    "labelAngle": 0
+   }
+  },
+  "y": {
+   "field": "var2",
+   "type": "nominal",
+   "sort": [
+    "Bill length",
+    "Flipper length",
+    "Body mass",
+    "Bill depth"
+   ],
+   "title": null
+  }
+ },
+ "layer": [
+  {
+   "mark": "rect",
+   "encoding": {
+    "color": {
+     "field": "r",
+     "type": "quantitative",
+     "scale": {
+      "scheme": "redblue",
+      "domain": [
+       -1,
+       1
+      ]
+     },
+     "title": "Pearson r"
+    }
+   }
+  },
+  {
+   "mark": {
+    "type": "text",
+    "fontSize": 12
+   },
+   "encoding": {
+    "text": {
+     "field": "r",
+     "format": ".2f"
+    },
+    "color": {
+     "condition": {
+      "test": "abs(datum.r) > 0.6",
+      "value": "white"
+     },
+     "value": "black"
+    }
+   }
+  }
+ ]
+}

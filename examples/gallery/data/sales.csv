@@ -1,0 +1,13 @@
+region,product,sales
+North,Bread,120
+North,Pastry,80
+North,Coffee,45
+South,Bread,95
+South,Pastry,130
+South,Coffee,60
+East,Bread,60
+East,Pastry,70
+East,Coffee,85
+West,Bread,140
+West,Pastry,55
+West,Coffee,30

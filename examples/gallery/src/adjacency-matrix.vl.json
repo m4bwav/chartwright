@@ -1,0 +1,95 @@
+{
+ "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+ "data": {"values": [
+  {"source": "Ana", "target": "Bo", "weight": 74, "order": 0}, {"source": "Ana", "target": "Cy", "weight": 74, "order": 0}, {"source": "Ana", "target": "Di", "weight": 54, "order": 0},
+  {"source": "Ana", "target": "Eli", "weight": 3, "order": 0}, {"source": "Ana", "target": "Fay", "weight": 6, "order": 0}, {"source": "Ana", "target": "Gil", "weight": 6, "order": 0},
+  {"source": "Ana", "target": "Hal", "weight": 6, "order": 0}, {"source": "Bo", "target": "Ana", "weight": 26, "order": 1}, {"source": "Bo", "target": "Cy", "weight": 25, "order": 1},
+  {"source": "Bo", "target": "Di", "weight": 40, "order": 1}, {"source": "Bo", "target": "Eli", "weight": 6, "order": 1}, {"source": "Bo", "target": "Fay", "weight": 9, "order": 1},
+  {"source": "Bo", "target": "Hal", "weight": 3, "order": 1}, {"source": "Cy", "target": "Ana", "weight": 80, "order": 2}, {"source": "Cy", "target": "Bo", "weight": 43, "order": 2},
+  {"source": "Cy", "target": "Di", "weight": 73, "order": 2}, {"source": "Cy", "target": "Eli", "weight": 3, "order": 2}, {"source": "Cy", "target": "Hal", "weight": 3, "order": 2},
+  {"source": "Di", "target": "Ana", "weight": 40, "order": 3}, {"source": "Di", "target": "Bo", "weight": 35, "order": 3}, {"source": "Di", "target": "Cy", "weight": 53, "order": 3},
+  {"source": "Di", "target": "Eli", "weight": 59, "order": 3}, {"source": "Di", "target": "Gil", "weight": 3, "order": 3}, {"source": "Eli", "target": "Ana", "weight": 9, "order": 4},
+  {"source": "Eli", "target": "Bo", "weight": 3, "order": 4}, {"source": "Eli", "target": "Di", "weight": 44, "order": 4}, {"source": "Eli", "target": "Fay", "weight": 63, "order": 4},
+  {"source": "Eli", "target": "Gil", "weight": 67, "order": 4}, {"source": "Eli", "target": "Hal", "weight": 72, "order": 4}, {"source": "Fay", "target": "Ana", "weight": 6, "order": 5},
+  {"source": "Fay", "target": "Bo", "weight": 6, "order": 5}, {"source": "Fay", "target": "Eli", "weight": 27, "order": 5}, {"source": "Fay", "target": "Gil", "weight": 41, "order": 5},
+  {"source": "Fay", "target": "Hal", "weight": 42, "order": 5}, {"source": "Gil", "target": "Ana", "weight": 9, "order": 6}, {"source": "Gil", "target": "Bo", "weight": 9, "order": 6},
+  {"source": "Gil", "target": "Eli", "weight": 50, "order": 6}, {"source": "Gil", "target": "Fay", "weight": 50, "order": 6}, {"source": "Gil", "target": "Hal", "weight": 27, "order": 6},
+  {"source": "Hal", "target": "Ana", "weight": 3, "order": 7}, {"source": "Hal", "target": "Bo", "weight": 9, "order": 7}, {"source": "Hal", "target": "Cy", "weight": 6, "order": 7},
+  {"source": "Hal", "target": "Eli", "weight": 53, "order": 7}, {"source": "Hal", "target": "Fay", "weight": 32, "order": 7}, {"source": "Hal", "target": "Gil", "weight": 57, "order": 7}
+ ]},
+ "title": {
+  "text": "Two teams that mostly message within themselves; Di and Eli are the link",
+  "subtitle": "Source: invented sample data"
+ },
+ "width": 340,
+ "height": 340,
+ "encoding": {
+  "x": {
+   "field": "target",
+   "type": "nominal",
+   "sort": [
+    "Ana",
+    "Bo",
+    "Cy",
+    "Di",
+    "Eli",
+    "Fay",
+    "Gil",
+    "Hal"
+   ],
+   "title": "to",
+   "axis": {
+    "labelAngle": 0,
+    "orient": "top"
+   }
+  },
+  "y": {
+   "field": "source",
+   "type": "nominal",
+   "sort": [
+    "Ana",
+    "Bo",
+    "Cy",
+    "Di",
+    "Eli",
+    "Fay",
+    "Gil",
+    "Hal"
+   ],
+   "title": "from"
+  }
+ },
+ "layer": [
+  {
+   "mark": "rect",
+   "encoding": {
+    "color": {
+     "field": "weight",
+     "type": "quantitative",
+     "scale": {
+      "scheme": "blues"
+     },
+     "title": "messages"
+    }
+   }
+  },
+  {
+   "mark": {
+    "type": "text",
+    "fontSize": 10
+   },
+   "encoding": {
+    "text": {
+     "field": "weight"
+    },
+    "color": {
+     "condition": {
+      "test": "datum.weight > 50",
+      "value": "white"
+     },
+     "value": "black"
+    }
+   }
+  }
+ ]
+}

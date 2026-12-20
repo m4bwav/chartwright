@@ -2,6 +2,13 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.7.1 (2026-12-20)
+
+- Chart gallery. `examples/gallery/` holds one example per chart type, 83 in all: `gallery.json` (the page groups, and for each chart the `cw.py build` arguments or a hand-written source, what the picture shows and the formula that turns the data into marks), sample CSVs, 8 hand-written Vega-Lite specs and 46 matplotlib scripts. `dev/build_gallery.py` checks the manifest against `kb/charts/`, draws the pictures with the commands the pages print, and writes the wiki's Gallery index and its 11 group pages. All the sample data is invented and each picture says so. Tests: `tests/test_gallery.py`.
+- `cw.py build --target vega-lite` accepts the kb slug `dot-plot`; it knew the chart only as `dot`.
+- Three Vega-Lite recipes corrected after rendering them for the gallery: sparkline (`"axis": null` on each channel, since `"config": {"axis": null}` left the axes drawn), density (`"stack": null`, since the coloured areas were stacked), error bars (sort by the mean field, since `"sort": "-x"` gave alphabetical order across the two layers). Details: `skills/chartwright/CHANGELOG.md` C-20261220-2.
+- README: a Gallery section, 83 chart types in place of "about 80", the newer `build` flags and `lint` in the CLI block, `python-docx` among the renderers, and a `new-chart` example that runs (`horizon` already exists). The root `plugin.json` still said 1.6.0; it now matches `.claude-plugin/plugin.json`.
+
 ## 1.7.0 (2026-12-20)
 
 - `cw.py build`: `--log-y` (vega-lite line, multi-line, step, scatter) sets a log y axis and says so in the axis title, so the log-axis lint passes; `--partial-from <x>` draws an incomplete last period dashed with a complete/partial key, so a period cut mid-way is not read as a fall. Found charting OpenAlex works per year (exponential growth, snapshot cut in October).

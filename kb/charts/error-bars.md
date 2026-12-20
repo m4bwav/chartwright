@@ -84,13 +84,13 @@ Not drawable in Mermaid (no error bars, no per-point ranges). Render with the ve
 ```json
 {"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "data": {"url": "estimates.csv"},
  "layer": [
-  {"mark": {"type": "errorbar", "ticks": true}, "encoding": {"y": {"field": "group", "type": "nominal", "sort": "-x"},
+  {"mark": {"type": "errorbar", "ticks": true}, "encoding": {"y": {"field": "group", "type": "nominal", "sort": {"field": "mean", "order": "descending"}},
      "x": {"field": "lower", "type": "quantitative", "title": "estimate"}, "x2": {"field": "upper"}}},
-  {"mark": {"type": "point", "filled": true, "size": 60}, "encoding": {"y": {"field": "group", "type": "nominal", "sort": "-x"},
+  {"mark": {"type": "point", "filled": true, "size": 60}, "encoding": {"y": {"field": "group", "type": "nominal", "sort": {"field": "mean", "order": "descending"}},
      "x": {"field": "mean", "type": "quantitative"}}}]}
 ```
 
-Hand-written; `cw.py build` does not emit it. With raw values instead of precomputed bounds, `"mark": {"type": "errorbar", "extent": "ci"}` on the raw field computes a bootstrapped 95 percent CI (`"stderr"`, `"stdev"`, `"iqr"` are the alternatives).
+Hand-written; `cw.py build` does not emit it. Sort by the estimate's field by name: `"sort": "-x"` leaves the groups in alphabetical order here, because the two layers put different fields on x (rendered with vl-convert 1.9.0 on 2026-12-20). With raw values instead of precomputed bounds, `"mark": {"type": "errorbar", "extent": "ci"}` on the raw field computes a bootstrapped 95 percent CI (`"stderr"`, `"stdev"`, `"iqr"` are the alternatives).
 
 ### plotly
 
@@ -119,3 +119,4 @@ Approximate: LINE_MARKERS plus manual error bars (python-pptx has no API); simpl
 ## Notes
 
 - 2026-09-17: written from the 2026-09-17 taxonomy research.
+- 2026-12-20: Vega-Lite recipe now sorts by the mean field while building the gallery; sort -x gave alphabetical order across the two layers

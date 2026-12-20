@@ -86,11 +86,11 @@ Not drawable in Mermaid (no continuous x axis with an area). Render with the veg
 {"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "data": {"url": "values.csv"},
  "transform": [{"density": "value", "groupby": ["group"], "bandwidth": 0.5}],
  "mark": {"type": "area", "opacity": 0.5, "line": true},
- "encoding": {"x": {"field": "value", "type": "quantitative"}, "y": {"field": "density", "type": "quantitative"},
+ "encoding": {"x": {"field": "value", "type": "quantitative"}, "y": {"field": "density", "type": "quantitative", "stack": null},
               "color": {"field": "group", "type": "nominal"}}}
 ```
 
-Hand-written; `cw.py build` does not emit it. Drop `bandwidth` for the automatic estimate; `"extent": [min, max]` clips a bounded variable; `"counts": true` scales curves by n. Render to an image with `cw.py render --target vega-lite --in chart.vl.json --out chart.png`.
+Hand-written; `cw.py build` does not emit it. `"stack": null` keeps the curves overlapping: without it Vega-Lite stacks the coloured areas and the top edge is the sum, not a density (rendered with vl-convert 1.9.0 on 2026-12-20). Drop `bandwidth` for the automatic estimate; `"extent": [min, max]` clips a bounded variable; `"counts": true` scales curves by n. Render to an image with `cw.py render --target vega-lite --in chart.vl.json --out chart.png`.
 
 ### plotly
 
@@ -115,3 +115,4 @@ no 1D density mark: compute the KDE in JS (d3) or use `Plot.rectY(data, Plot.bin
 ## Notes
 
 - 2026-09-17: written from the 2026-09-17 taxonomy research.
+- 2026-12-20: Vega-Lite recipe gained stack null on y while building the gallery; coloured areas stacked without it
