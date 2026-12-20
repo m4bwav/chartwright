@@ -4,8 +4,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Arc
 
-names = ["Ada", "Ben", "Cleo", "Dev", "Esme", "Finn", "Gus", "Hana", "Ivo", "Jun"]
-links = [("Ada", "Ben", 9), ("Ada", "Cleo", 6), ("Ben", "Cleo", 4), ("Ada", "Esme", 3), ("Cleo", "Dev", 5), ("Esme", "Finn", 7),
+names = ["Ada", "Bea", "Cleo", "Dev", "Esme", "Finn", "Gus", "Hana", "Ivo", "Jun"]
+links = [("Ada", "Bea", 9), ("Ada", "Cleo", 6), ("Bea", "Cleo", 4), ("Ada", "Esme", 3), ("Cleo", "Dev", 5), ("Esme", "Finn", 7),
          ("Finn", "Gus", 8), ("Gus", "Hana", 2), ("Esme", "Gus", 4), ("Hana", "Ivo", 6), ("Ivo", "Jun", 5), ("Ada", "Jun", 2), ("Dev", "Hana", 1)]
 pos = {n: i for i, n in enumerate(names)}
 degree = {n: sum(w for a, b, w in links if n in (a, b)) for n in names}
@@ -19,7 +19,7 @@ ax.scatter(range(len(names)), [0] * len(names), s=[25 + 9 * degree[n] for n in n
 for n, i in pos.items():
     ax.text(i, -0.35, n, ha="center", va="top", fontsize=10)
 ax.set_xlim(-0.6, len(names) - 0.4); ax.set_ylim(-0.9, 4.9); ax.set_aspect("equal"); ax.axis("off")
-ax.set_title("Ada and Ben share the most scenes; Ada also links both ends of the cast", fontsize=11, fontweight="bold", loc="left")
+ax.set_title("Ada and Bea share the most scenes; Ada also links both ends of the cast", fontsize=11, fontweight="bold", loc="left")
 ax.text(-0.5, -0.85, "line width = scenes shared; dot size = scenes with anyone", fontsize=8.5, color="#555")
 fig.tight_layout()
 fig.text(0.995, 0.008, "Source: invented sample data", ha="right", va="bottom", fontsize=7, color="#777")
