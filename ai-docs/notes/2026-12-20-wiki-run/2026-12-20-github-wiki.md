@@ -23,6 +23,8 @@ Follows `ai-docs/notes/2026-10-03-wiki-run/2026-10-03-github-wiki.md` (the first
 
 `../chartwright.wiki`, branch `master`, remote https://github.com/m4bwav/chartwright.wiki.git. LF, no BOM.
 
+The session that wrote the pages could not push to the wiki repository (its git access covered `m4bwav/chartwright` only). The finished wiki commit (81ed1c6, on top of the wiki's 77c866c) is parked on the branch `wiki-chart-gallery` of the main repository. To publish it: in a clone of the wiki, `git pull https://github.com/m4bwav/chartwright.git wiki-chart-gallery`, then `git push`. Delete the holding branch afterwards. Until then the README's gallery thumbnails, which load from the wiki, show nothing, and `wikiwright.py live` has not been run.
+
 ## How the examples were verified
 
 `2026-12-20-wiki-verify.py` is the 2026-10-03 script with the tag bumped to v1.7.0, `examples/` and `dev/` added to the copied folders, and new cases: `cmd-pick-caution`, `cmd-data-warnings`, `cmd-lint`, `cmd-build-story`, `cmd-build-log`, `cmd-dot-plot`, `gallery-check`, `gallery-built`, `gallery-hand-written`, `gallery-all`. It ran on Linux (Python 3.13.18; vl-convert 1.9.0, matplotlib 3.11.2, python-pptx 1.0.2, openpyxl 3.1.5, python-docx 1.2.0) against a fresh clone of the `chart-gallery` branch at 71491be; later commits on the branch change formula wording in the manifest and these notes only. Saved output: `2026-12-20-wiki-verify.out.txt`.
