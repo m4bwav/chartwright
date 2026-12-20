@@ -198,3 +198,17 @@ Newest first.
 - Sources: https://doi.org/10.1111/cgf.70443
 - Magnitude: minor
 - Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b2-keepers.json)
+
+### R-20261220-1 · 2026-12-20 · Visualization Autocomplete: Visualization Authoring via Stepwise Design Recommendations
+- Summary: Treats chart design as a sequence of steps and recommends the next concrete step from common practice; users can step in or delegate several. For chartwright: a stepwise authoring checklist instead of one-shot chart specs.
+- Track: subject
+- Sources: https://arxiv.org/abs/2607.15608
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b3-keepers.json)
+
+### R-20261220-2 · 2026-12-20 · Living Dashboards: Automatically Self-Updating Visualization Dashboards
+- Summary: Dashboard views wither when neglected and revive when used again, from interaction and natural-language queries; adding or retiring views is left to the user. For chartwright dashboards: a usage-driven pruning rule.
+- Track: subject
+- Sources: https://arxiv.org/abs/2610.08393
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b3-keepers.json)
