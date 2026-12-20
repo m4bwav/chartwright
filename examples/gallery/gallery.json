@@ -233,7 +233,7 @@
   "grouped-bar": {
    "build": "--chart grouped-bar --target vega-lite --data examples/gallery/data/sales.csv --x region --y sales --series product --title \"Bread leads everywhere but the East\" --source \"invented sample data\"",
    "shows": "sales of three products in four regions, the products side by side inside each region",
-   "formula": "Each category band is split into `m` slots, one per series. Bar `(i, k)` has height `k * v_ik` from zero and sits at `x_i + (k - (m - 1) / 2) * w`."
+   "formula": "Each category band is split into `m` slots, one per series. Bar `(i, k)`, with k counted from 0, has height `c * v_ik` from zero and sits at `x_i + (k - (m - 1) / 2) * w`, where `w` is the slot width."
   },
   "stacked-bar": {
    "build": "--chart stacked-bar --target vega-lite --data examples/gallery/data/sales.csv --x region --y sales --series product --title \"The South sells the most in total\" --source \"invented sample data\"",
@@ -373,7 +373,7 @@
   "radial-bar": {
    "src": "examples/gallery/src/radial-bar.py",
    "shows": "average rainfall for each month as twelve bars around a circle",
-   "formula": "Category k of n sits at the angle `theta_k = 2 * pi * k / n` and its bar runs outward from an inner radius `r_0` to `r_0 + k * v_k`. Outer bars are wider for the same value, so the lengths are not on a common baseline."
+   "formula": "Category k of n sits at the angle `theta_k = 2 * pi * k / n` and its bar runs outward from an inner radius `r_0` to `r_0 + c * v_k`. Outer bars are wider for the same value, so the lengths are not on a common baseline."
   },
   "word-cloud": {
    "src": "examples/gallery/src/word-cloud.py",
@@ -508,7 +508,7 @@
   "circle-packing": {
    "src": "examples/gallery/src/circle-packing.py",
    "shows": "a company's teams as circles sized by headcount, packed inside their department's circle",
-   "formula": "A leaf of value `v` is a circle of radius `r = sqrt(k * v / pi)`, placed so that no two leaves overlap. Each parent is the smallest circle that encloses its children, so a parent's area is larger than the sum of its children's."
+   "formula": "A leaf of value `v` is a circle of radius `r = sqrt(k * v / pi)`, placed so that no two leaves overlap. Each parent is a circle drawn around its children, so a parent's area is larger than the sum of its children's and only the leaves are to scale."
   },
   "tree": {
    "src": "examples/gallery/src/tree.py",
@@ -523,7 +523,7 @@
   "waffle": {
    "src": "examples/gallery/src/waffle.py",
    "shows": "how an invented country's electricity is generated, as 100 squares of one percent each",
-   "formula": "A grid of N cells (here 100) in which category i fills `round(N * v_i / sum(v))` cells in reading order. The reader counts cells: `share = cells / N`."
+   "formula": "A grid of N cells (here 100) in which category i fills `round(N * v_i / sum(v))` cells, one category after another. The reader counts cells: `share = cells / N`."
   },
   "marimekko": {
    "src": "examples/gallery/src/marimekko.py",
@@ -533,7 +533,7 @@
   "funnel": {
    "src": "examples/gallery/src/funnel.py",
    "shows": "visitors remaining at each of five stages of a sign-up flow",
-   "formula": "Stage k is a centred bar of width `k * n_k`. The step conversion is `n_k / n_(k-1)` and the overall conversion is `n_last / n_first`; a value can only fall or stay the same from one stage to the next."
+   "formula": "Stage s is a centred bar of width `c * n_s`. The step conversion is `n_s / n_(s-1)` and the overall conversion is `n_last / n_first`; a value can only fall or stay the same from one stage to the next."
   },
   "venn": {
    "src": "examples/gallery/src/venn.py",

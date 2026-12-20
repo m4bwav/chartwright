@@ -1,5 +1,7 @@
 # HANDOFF
 
+Updated 2026-12-20 (v1.7.1 on the `chart-gallery` branch, not merged or tagged yet): a chart gallery. `examples/gallery/` has one example per chart type, `dev/build_gallery.py` draws the pictures and writes the wiki's Gallery pages, and the wiki was brought from 0.8.4 to 1.7.0. Read `ai-docs/notes/2026-12-20-wiki-run/2026-12-20-github-wiki.md` for what was verified, what was found and what is left (among it: regenerate the gallery pages without `--ref` after the merge, then tag v1.7.1 and publish its Release). The paragraphs below date from 0.8.2 and are kept as history; the plugin is at 1.7.x, with 69 unit tests.
+
 Updated 2026-09-26 (v0.8.2: the two skill descriptions rewritten so they no longer compete, both under 1,024 characters, native `claude plugin eval` trigger suite in `evals/`). Earlier: v0.8.0 `tested:` status per target; v0.7.0 Plotly and matplotlib compositions; v0.6.0 `--y2`; v0.5.0 sixteen targets. Read this first, then `ai-docs/log.md` (D:\m4bwa\Claude\Projects\Ai\chartwright\ai-docs\log.md).
 
 ## State
