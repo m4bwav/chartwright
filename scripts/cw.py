@@ -757,9 +757,9 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             raise ValueError(f"{chart} needs --series (column roles in cw.py _vl_composed)")
         spec.pop("encoding"); spec.pop("mark")
         return json.dumps(_vl_source(_vl_composed(chart, rows, x, y, series, spec)), indent=1, ensure_ascii=False) + "\n"
-    if (_FORECAST_FROM or _HIGHLIGHT) and chart not in ("line", "multi-line", "step"):
+    if (_FORECAST_FROM or _HIGHLIGHT or _PARTIAL_FROM) and chart not in ("line", "multi-line", "step"):
         raise ValueError("--forecast-from and --highlight-latest apply to line, multi-line and step")
-    if (_FORECAST_FROM or _HIGHLIGHT) and a_flag("dataByUrl"):
+    if (_FORECAST_FROM or _HIGHLIGHT or _PARTIAL_FROM) and a_flag("dataByUrl"):
         raise ValueError("--forecast-from and --highlight-latest need inline data (drop --flag dataByUrl)")
     if chart in ("pie", "donut"):
         spec["mark"] = {"type": "arc", "innerRadius": 60} if chart == "donut" else "arc"
@@ -808,15 +808,21 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             vk, v2 = ("x", "x2") if horizontal else ("y", "y2")
             spec["layer"] = [{"mark": "rule", "encoding": {**enc, v2: {"datum": 0}}},
                              {"mark": {"type": "point", "filled": True, "size": 80}, "encoding": enc}]
+    if _LOG_Y and chart in ("line", "multi-line", "step", "scatter"):
+        ye = spec["encoding"]["y"]
+        ye["scale"] = {"type": "log"}  # log needs no zero; says so in the title (lint log-axis-unexplained)
+        ye["title"] = f"{y} (log scale, each gridline 10 times the last)"
     if _FORECAST_FROM:
         _vl_forecast(spec, rows, x, series)
+    elif _PARTIAL_FROM:
+        _vl_forecast(spec, rows, x, series, cut=_PARTIAL_FROM, labels=("complete", "partial"))
     if _HIGHLIGHT:
         _vl_highlight_latest(spec, rows, x, y, series)
     return json.dumps(_vl_source(spec), indent=1, ensure_ascii=False) + "\n"
 
 
-_SOURCE = _FORECAST_FROM = None
-_HIGHLIGHT = False
+_SOURCE = _FORECAST_FROM = _PARTIAL_FROM = None
+_HIGHLIGHT = _LOG_Y = False
 
 
 def _x_after(v, cut) -> bool:
@@ -834,22 +840,25 @@ def _vl_source(spec):
     return spec
 
 
-def _vl_forecast(spec, rows, x, series):
+def _vl_forecast(spec, rows, x, series, cut=None, labels=("actual", "forecast")):
     """--forecast-from: rows at or after the cut are forecast, drawn dashed; the last actual point is repeated so the
-    two segments join (Knaflic et al. 2024 ch. 7)."""
+    two segments join (Knaflic et al. 2024 ch. 7). --partial-from reuses it for an incomplete last period (data cut
+    mid-year), labelled 'partial' so the dip is not read as a fall."""
+    cut = cut or _FORECAST_FROM
+    a0, f0 = labels
     ph = "phase" if all("phase" not in r for r in rows) else "_phase"
     out, last = [], {}
     for r in rows:
-        r = dict(r, **{ph: "forecast" if _x_after(r[x], _FORECAST_FROM) else "actual"})
+        r = dict(r, **{ph: f0 if _x_after(r[x], cut) else a0})
         out.append(r)
-        if r[ph] == "actual":
+        if r[ph] == a0:
             k = r.get(series) if series else None
             if k not in last or _x_after(r[x], last[k][x]):
                 last[k] = r
-    out += [dict(r, **{ph: "forecast"}) for r in last.values()]
+    out += [dict(r, **{ph: f0}) for r in last.values()]
     spec["data"] = {"values": out}
     spec["encoding"]["strokeDash"] = {"field": ph, "type": "nominal", "title": None,
-                                      "scale": {"domain": ["actual", "forecast"], "range": [[1, 0], [5, 4]]}}
+                                      "scale": {"domain": [a0, f0], "range": [[1, 0], [5, 4]]}}
 
 
 def _vl_highlight_latest(spec, rows, x, y, series):
@@ -1425,8 +1434,9 @@ HTML_WRAPPERS = {"vega-lite": HTML_VL, "plotly": HTML_PLOTLY, "chartjs": HTML_CH
 
 
 def cmd_build(a):
-    global _AGG, _Y2, _SOURCE, _FORECAST_FROM, _HIGHLIGHT
+    global _AGG, _Y2, _SOURCE, _FORECAST_FROM, _HIGHLIGHT, _PARTIAL_FROM, _LOG_Y
     _AGG = a.agg
+    _PARTIAL_FROM, _LOG_Y = a.partial_from, a.log_y
     _Y2 = a.y2
     _SOURCE, _FORECAST_FROM, _HIGHLIGHT = a.source, a.forecast_from, a.highlight_latest
     if (a.source or a.forecast_from or a.highlight_latest) and a.target not in ("vega-lite", "docx"):
@@ -2258,6 +2268,8 @@ def main(argv=None):
     p.add_argument("--source", help="vega-lite/docx: 'Source: X, year' subtitle inside the image")
     p.add_argument("--forecast-from", help="vega-lite line/multi-line/step: x value where the forecast starts (dashed from there)")
     p.add_argument("--highlight-latest", action="store_true", help="vega-lite line/multi-line/step: dot and label on the newest point only")
+    p.add_argument("--partial-from", help="vega-lite line/multi-line/step: x value where an incomplete period starts (dashed, labelled 'partial')")
+    p.add_argument("--log-y", action="store_true", help="vega-lite line/multi-line/step/scatter: log y axis, titled as such")
     p.add_argument("--agg", default="sum", choices=["sum", "mean", "none"], help="how duplicate x values within a series combine (default sum)"); p.set_defaults(fn=cmd_build)
     p = sp.add_parser("render"); p.add_argument("--target", required=True); p.add_argument("--in", dest="infile", required=True); p.add_argument("--out", required=True)
     p.add_argument("--scale", type=float, default=2.0); p.set_defaults(fn=cmd_render)

@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.7.0 (2026-12-20)
+
+- `cw.py build`: `--log-y` (vega-lite line, multi-line, step, scatter) sets a log y axis and says so in the axis title, so the log-axis lint passes; `--partial-from <x>` draws an incomplete last period dashed with a complete/partial key, so a period cut mid-way is not read as a fall. Found charting OpenAlex works per year (exponential growth, snapshot cut in October).
+
 ## 1.6.0 (2026-12-05)
 
 - build-and-verify: annotation budget rule (at most two callouts per panel or step, repulsion and clamp placement, numbers from the data). Idea from Aaryan1524/Visualize (MIT), method only.

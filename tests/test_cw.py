@@ -609,6 +609,18 @@ class LintTests(unittest.TestCase):
         bub = [p for p in json.loads(out)["picks"] if p["slug"] == "bubble"]
         self.assertTrue(bub and any("precision-on-area" in w for w in bub[0]["warnings"]))
 
+    def test_build_log_y_partial_from(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "p.vl.json"
+            rc, _ = run("build", "--chart", "line", "--target", "vega-lite", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price",
+                        "--log-y", "--partial-from", "2026-05-01", "--out", str(out))
+            self.assertEqual(rc, 0)
+            spec = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(spec["encoding"]["y"]["scale"], {"type": "log"})
+            self.assertIn("log scale", spec["encoding"]["y"]["title"])
+            self.assertEqual(spec["encoding"]["strokeDash"]["scale"]["domain"], ["complete", "partial"])
+            self.assertEqual(self.codes(spec) & {"log-axis-unexplained"}, set())
+
     def test_build_source_forecast_highlight(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "f.vl.json"
