@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261220-1 · 2026-12-20 · --log-y and --partial-from build flags
+- because: user request (OpenAlex works per year: values span 150 thousand to 44 million, last year cut at the snapshot date)
+- files: scripts/cw.py (build), references/build-and-verify.md (Build), tests/test_cw.py
+- Log axis titled as such (Engebretsen and Kennedy 2020 ch. 12); partial period dashed through the forecast drawing with its own labels.
+
 ### C-20261218-1 · 2026-12-18 · Mermaid 13 noted as a browserless render route
 - because: R-20261218-1
 - files: kb/targets/mermaid.md (Render), skills/chartwright/RESEARCH.md (Open questions, Findings log)
