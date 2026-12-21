@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261220-3 · 2026-12-20 · Choropleth notes: pages without map tiles, coverage simplification, rank levels for change
+- because: session wrap-up (a tract choropleth built as a Leaflet page for a claude.ai artifact)
+- files: kb/charts/choropleth.md (Notes)
+- Two dated notes. The first records that an artifact page cannot load basemap tiles and what to ship instead, and that polygons simplified as a coverage keep shared borders. The second records that ranking growth rates misreads long-high regions on a diverging change map, and that ranking levels at both dates fixed it. The page itself was not seen in a real browser.
+
 ### C-20261220-2 · 2026-12-20 · Chart gallery; three Vega-Lite recipes corrected; dot-plot slug in the builder
 - because: user request (a gallery page for every chart type, with pictures, notes, recipes and formulas)
 - files: examples/gallery/ (gallery.json, data/, src/), dev/build_gallery.py, tests/test_gallery.py, scripts/cw.py (build_vega_lite), tests/test_cw.py, kb/charts/sparkline.md, kb/charts/density.md, kb/charts/error-bars.md (Build: vega-lite; Notes)

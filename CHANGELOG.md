@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.7.2 (2026-12-20)
+
+- Choropleth notes from a tract map built as a web page: a claude.ai artifact loads no remote images, so a slippy map there needs its own context layers and no tile layer; simplify polygons as a coverage; for a diverging map of change, rank levels at both dates rather than growth rates.
+
 ## 1.7.1 (2026-12-20)
 
 - Chart gallery. `examples/gallery/` holds one example per chart type, 83 in all: `gallery.json` (the page groups, and for each chart the `cw.py build` arguments or a hand-written source, what the picture shows and the formula that turns the data into marks), sample CSVs, 8 hand-written Vega-Lite specs and 46 matplotlib scripts. `dev/build_gallery.py` checks the manifest against `kb/charts/`, draws the pictures with the commands the pages print, and writes the wiki's Gallery index and its 11 group pages. All the sample data is invented and each picture says so. Tests: `tests/test_gallery.py`.
