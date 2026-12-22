@@ -52,7 +52,7 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 - Three lint warnings: `low-contrast-mark` only for small marks (bars at 2.6:1 read fine, so they are left out), `heavy-fill` at HSV saturation over 0.85 and L* under 50 (reader-set), `rainbow-scale`. Selection gains light fills, 3:1 for marks, highlight outside the hull, level caps and the hue-cycling lightness scale; document charts gain one mapping per document.
 
 ### C-20261119-1 · 2026-11-19 · `cw.py lint` and book rules from Tufte 2001 and Munzner 2014
-- because: user request (books round 6, track 46); L-003
+- because: user request (books round 6, track 46); L-006
 - files: scripts/cw.py (lint), tests/test_cw.py (LintTests), kb/rules/selection.md (sections 1 to 4), references/build-and-verify.md (Build 7-8, Verify lint line), references/document-charts.md (What not to do), SKILL.md (Step 6)
 - `lint` checks a Vega-Lite spec for lie factor, uneven time, area scale, hue for order, false order, integral channels, colour budget, red-green pair, greyscale collapse, heavy grid, small data, no comparison, all caps and tall time series. The 10 L* grey gap, the #ccc grid and the 20-number table line are thresholds the reader set, so they only warn. Selection gains expressiveness, lookup to table, area-scaled icons, real date spacing, deflated money, "compared with what" and the network rule; build gains Tufte defaults and Munzner latency classes.
 
