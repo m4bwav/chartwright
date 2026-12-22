@@ -3,7 +3,7 @@ name: Web, canvas (Chart.js)
 slug: chartjs
 kind: web
 renders_in: [any web page, React/Vue wrappers, QuickChart URL images, chartjs-node-canvas headless PNG]
-version_checked: "Chart.js 4.5.1 (2025-10-13; no release for 11 months), chartjs-node-canvas 5.0.0, QuickChart Chart.js 4 via version=4"
+version_checked: "Chart.js 4.6.3 (2026-12-06; checked 2026-12-21), chartjs-node-canvas 5.0.0, QuickChart Chart.js 4 via version=4"
 last_verified: 2026-09-17
 renderer: none
 tested:
@@ -41,7 +41,7 @@ Pick Chart.js when the host page already uses it, when a tiny bundle (about 70 k
 
 - Canvas: screen readers see nothing unless the `<canvas>` carries `role="img"` and `aria-label`, plus a fallback table inside it. No SVG export.
 - Fewer statistical types; plugins needed for anything beyond the eight core types.
-- Project velocity is flat (no release since 2025-10); fine for stable use, not the place to expect new chart types.
+- Maintained again after a year without a release (4.6.0 to 4.6.3 between 2026-10-22 and 2026-12-06), but all fixes: fine for stable use, not the place to expect new chart types.
 
 ## Render
 

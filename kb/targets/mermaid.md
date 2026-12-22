@@ -3,7 +3,7 @@ name: Markdown (Mermaid)
 slug: mermaid
 kind: markdown
 renders_in: [GitHub, GitLab, Obsidian, VS Code, Notion, Azure DevOps Wiki, Docusaurus, MkDocs Material]
-version_checked: "12.2.0 (2026-10-13); portable floor 11.13 (Obsidian before 1.15)"
+version_checked: "13.0.0 (2026-12-16), mermaid-cli 12.2.0 (2026-11-02); portable floor 11.13 (Obsidian before 1.15)"
 last_verified: 2026-10-17
 renderer: mmdc
 tested:
@@ -65,7 +65,8 @@ xychart
 - In place: the host renders the fenced block. Nothing to run.
 - To an image: `python scripts/cw.py render --target mermaid --in chart.md --out chart.svg` (uses `mmdc` if installed, else `npx @mermaid-js/mermaid-cli`, which needs Node 22.12+ and downloads a headless Chromium on first run). Or paste into https://mermaid.live and export. Kroki (`https://kroki.io/mermaid/svg/<deflate+base64url>`) renders without a local install.
 - `mermaid.parse()` in Node validates syntax before publishing; the CLI does the same implicitly.
-- Mermaid 13.0.0 (2026-12-16) is a rewrite on a DOM-free core: parse, layout and render to SVG or ASCII text run in plain Node with no browser, so `npx mermaid@13` could replace the Chromium download of mermaid-cli. Untested here (R-20261218-1); hosts lag, so keep emitting the 11.13-floor syntax.
+- Mermaid 13.0.0 (2026-12-16) is a rewrite on a DOM-free core: parse, layout and render to SVG or ASCII text run in plain Node with no browser, so `npx mermaid@13` could replace the Chromium download of mermaid-cli. Its command is `npx mermaid@13 render chart.mmd` (`--format ascii` for text). Its changelog lists `xychart-beta`, `pie`, `quadrantChart`, `radar-beta` and `treemap-beta` as still accepted; sankey has no text output, and the differences from v12 are in its MIGRATION.md. Untested here (R-20261218-1, R-20261221-1); hosts lag, so keep emitting the 11.13-floor syntax.
+- A web page of your own that loads `mermaid` from a CDN without a version now gets 13: name the major. Installed from npm, 13 no longer draws on page load by itself (`startOnLoad` is false there), so call `mermaid.run()`.
 
 ## Notes
 
