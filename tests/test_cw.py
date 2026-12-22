@@ -713,5 +713,12 @@ class Round7Tests(unittest.TestCase):
             self.assertEqual((rc, json.loads(out)["warnings"]), (0, []), f)
 
 
+class DirectoryTests(unittest.TestCase):
+    def test_the_directory_copy_is_current(self):
+        done = subprocess.run([sys.executable, str(ROOT / "dev/build_directory.py"), "--check"], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
