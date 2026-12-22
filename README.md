@@ -96,7 +96,7 @@ chartwright keeps nothing and runs on your machine: the skills are instructions 
 - The QuickChart target encodes the chart, data included, into a quickchart.io URL. Anyone who opens the image fetches it from quickchart.io, so don't use this target for private data.
 - Rendering PlantUML without a local `plantuml` sends the diagram source to kroki.io to draw the image.
 - A web page target (Vega-Lite, ECharts, Plotly, Chart.js, Observable Plot) writes HTML that loads its charting library from cdn.jsdelivr.net or cdn.plot.ly when the page is opened. The data stays in the page.
-- Rendering Mermaid without `mmdc` installed has `npx` download `@mermaid-js/mermaid-cli@12.0.0` from npm and run it locally.
+- Rendering Mermaid without `mmdc` installed has `npx` download `@mermaid-js/mermaid-cli@12.2.0` from npm and run it locally.
 
 Nothing else is sent anywhere. Whatever your AI app does with the conversation is covered by that app's own privacy policy.
 

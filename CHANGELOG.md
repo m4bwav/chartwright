@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.7.3 (2026-12-21)
+
+- `cw.py` pins the Mermaid CLI that `npx` runs to 12.2.0 (was 12.0.0), which fixes a directory-permission problem. Checked with a real render to SVG.
+
 ## 1.7.2 (2026-12-21)
 
 - `cw.py build --target plotly --html` and `cw.py render --target plotly` load plotly.js 4.3.1 instead of 4.1.2, which lacked two security fixes (`javascript:` links in MathJax text, prototype pollution through plot API calls). Pages written earlier keep their old script tag.

@@ -28,7 +28,7 @@ import argparse, csv, datetime as dt, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 # npx runs exactly this version when mmdc is not installed (an unpinned launcher would run whatever npm serves that day).
-MERMAID_CLI = "@mermaid-js/mermaid-cli@12.0.0"
+MERMAID_CLI = "@mermaid-js/mermaid-cli@12.2.0"
 
 ROOT = Path(__file__).resolve().parent.parent
 KB = ROOT / "kb"
