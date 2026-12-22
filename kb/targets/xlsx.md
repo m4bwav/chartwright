@@ -21,6 +21,7 @@ Pick this when the reader wants the numbers and an editable chart in one workboo
 |---|---|---|
 | bar, column, grouped-bar, stacked-bar, stacked-bar-100, line, multi-line, area, stacked-area, pie, donut, radar, scatter, bubble | native | BarChart (type bar/col, grouping stacked/percentStacked), LineChart, AreaChart, PieChart, DoughnutChart, RadarChart, ScatterChart, BubbleChart; all covered by `cw.py build --target xlsx` |
 | candlestick, range-band, step, lollipop, dumbbell, diverging-bar, waterfall, bullet | approx | StockChart for OHLC; stacked bars with transparent series for waterfall and bullet; hand-written |
+| table | native | the cells themselves: number formats, a frozen header row that also prints on every page; recipe in `kb/charts/table.md` |
 | everything else (treemap, sunburst, histogram, box, sankey, maps, funnel) | image | Excel's chartex types are not writable by openpyxl; insert a PNG with `openpyxl.drawing.image.Image` |
 
 ## Syntax essentials

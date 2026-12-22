@@ -19,7 +19,8 @@ Word has native charts, but python-docx cannot write them, so a chart in a gener
 
 | chart | support | note |
 |---|---|---|
-| everything | image | any chart the `vega-lite` or `matplotlib` target renders; `cw.py build --target docx` covers what `vega-lite` builds and writes the picture plus a caption |
+| table | native | a Word table through python-docx, header row repeated on every page; recipe in `kb/charts/table.md` |
+| every chart | image | any chart the `vega-lite` or `matplotlib` target renders; `cw.py build --target docx` covers what `vega-lite` builds and writes the picture plus a caption |
 
 ## Syntax essentials
 

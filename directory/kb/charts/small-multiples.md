@@ -48,9 +48,12 @@ sources: [https://www.datawrapper.de/blog/small-multiple-line-charts, https://ve
 
 - Few series (2 to 4) that must be compared at the same x: overlay them on one `line` chart.
 - Panels so small that the shape disappears (below about 100 px wide): fewer panels per row, or a `heatmap`, or a `horizon` chart.
-- Panels with different y scales without a warning: readers assume shared axes; if scales must differ, say so on each panel.
-- Grids with no meaningful order: order panels by a value (last value, total, rank) or by geography, never alphabetically by default.
+- Panels with different y scales without a warning: readers assume shared axes; if scales must differ, say so on each panel (lint `panel-scales`).
+- Grids with no meaningful order: order panels by an order their names carry, else by a value (last value, total, rank) or by geography, and say which (Few 2012 pp. 264-266). Never A to Z by default (lint `panel-order`).
+- Panels that drop a category with no value: every panel shows the same full set in the same order, so a gap reads as a gap (Few 2012 pp. 260-261).
 - More than about 30 panels: pick the top movers and grey the rest in one panel each, or summarise.
+
+Arrangement follows the comparison (Few 2012 pp. 261-268): panels side by side share a y axis, so heights compare; stacked panels share an x axis, so dates line up; with two categories use one as rows and the other as columns.
 
 ## Substitutes
 
@@ -75,7 +78,7 @@ sources: [https://www.datawrapper.de/blog/small-multiple-line-charts, https://ve
 
 ## Build
 
-Hand-written for every target; there is no builder. Build the base chart first with `cw.py build --chart line ...`, then wrap it as below.
+Builders: vega-lite and observable-plot. For other targets build the base chart with `cw.py build --chart line ...`, then wrap it as below.
 
 ### mermaid
 
@@ -85,14 +88,14 @@ Hand-written for every target; there is no builder. Build the base chart first w
 
 ```json
 {"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "data": {"url": "regions.csv"},
- "facet": {"field": "region", "type": "nominal", "columns": 4, "sort": {"field": "value", "op": "max", "order": "descending"}},
+ "facet": {"field": "region", "type": "nominal", "sort": {"field": "value", "op": "mean", "order": "descending"}}, "columns": 4,
  "spec": {"width": 140, "height": 90, "mark": "line",
           "encoding": {"x": {"field": "date", "type": "temporal", "axis": {"format": "%y"}}, "y": {"field": "value", "type": "quantitative"}}}}
 ```
 
-`facet` shares scales by default (`"resolve": {"scale": {"y": "independent"}}` to break that, with a warning in the caption). For a grey background of all series add a layer with `"detail"` on a copy of the data without the facet field. `"row"` and `"column"` encodings inside a single spec are the shorthand.
+`columns` stands beside `facet`, not inside it: there Vega-Lite ignores it and draws every panel in one row (lint `facet-columns`; inside an `encoding.facet` channel it does belong). `facet` shares scales by default (`"resolve": {"scale": {"y": "independent"}}` to break that, with a warning in the caption). For a grey background of all series add a layer with `"detail"` on a copy of the data without the facet field. `"row"` and `"column"` encodings inside a single spec are the shorthand.
 
-`cw.py build --chart small-multiples --target vega-lite --data file.csv --x date --y value --series panel` facets one line per panel, three columns, shared axes.
+`cw.py build --chart small-multiples --target vega-lite --data file.csv --x date --y value --series panel` facets one line per panel (bars when x has no order), three columns, shared axes, panels ranked by mean value unless their names have an order.
 
 ### plotly
 
@@ -116,8 +119,9 @@ Hand-written: several `grid` entries with matching series `xAxisIndex`/`yAxisInd
 
 ### observable-plot
 
-`cw.py build --chart small-multiples --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart small-multiples --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet with panels ranked by mean value; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 
+- 2026-12-22: builders rank panels by value and wrap after three (before, six panels rendered as one row, A to Z). Rendered with vl-convert 1.9.0 and Observable Plot 0.6 in Chrome.
 - 2026-09-17: written from the 2026-09-17 taxonomy research.

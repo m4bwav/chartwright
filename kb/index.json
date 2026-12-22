@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21",
+ "generated": "2026-12-22",
  "charts": [
   {
    "slug": "adjacency-matrix",
@@ -4217,7 +4217,9 @@
     "sortable",
     "numbers",
     "heat table",
-    "ranked list"
+    "ranked list",
+    "crosstab",
+    "totals"
    ],
    "max_series": 0,
    "max_categories": 50,
@@ -4225,18 +4227,18 @@
    "popularity": "rising",
    "status": "stable",
    "support": {
-    "mermaid": "approx",
+    "mermaid": "native",
     "vega-lite": "approx",
     "plotly": "native",
     "chartjs": "none",
     "matplotlib": "native",
-    "terminal": "approx",
+    "terminal": "native",
     "echarts": "none",
     "pptx": "approx",
     "quickchart": "none",
-    "xlsx": "image",
+    "xlsx": "native",
     "gdocs": "image",
-    "docx": "image",
+    "docx": "native",
     "gsheets": "image",
     "observable-plot": "none",
     "d2": "approx",
@@ -4248,6 +4250,8 @@
     "table with bars",
     "ranked table",
     "sortable table",
+    "crosstab",
+    "pivot table",
     "table as visualization"
    ],
    "last_verified": "2026-09-17"

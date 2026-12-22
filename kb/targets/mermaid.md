@@ -22,6 +22,7 @@ The only chart syntax that renders inside a plain markdown file on GitHub, GitLa
 | line, multi-line, step | native | `xychart` line series; step is approximated by a line |
 | bar / column | native | `xychart` bar; several bar series overlap rather than group (issue #5292), so grouped bars are `approx` at best |
 | area, stacked-bar, scatter, histogram, boxplot, heatmap, bubble, dumbbell | none | not in Mermaid; use an image |
+| table | native | a Markdown table, not a diagram: `cw.py build --chart table --target markdown` |
 | pie | native | `pie showData`; no donut hole, no custom order beyond input order |
 | donut | approx | rendered as a pie |
 | sankey, alluvial | native | `sankey-beta`, CSV rows `source,target,value`; still marked experimental |

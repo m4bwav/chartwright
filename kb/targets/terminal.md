@@ -22,7 +22,8 @@ The cheapest target: about one token per data point, no renderer, readable anywh
 | sparkline, line, area, step | native | eight-level block sparkline `▁▂▃▄▅▆▇█` with first, last, min and max printed beside it |
 | bar, column | native | horizontal block bars, one row per category, value at the end |
 | multi-line | approx | one sparkline per series, stacked vertically |
-| table, stat-tile | approx | a markdown table or a single formatted number does the job |
+| table | native | `cw.py build --chart table --target terminal`: aligned columns, a rule under the header |
+| stat-tile | approx | a single formatted number does the job |
 | everything else | none | use an image |
 
 ## Syntax essentials

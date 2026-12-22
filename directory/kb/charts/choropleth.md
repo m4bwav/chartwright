@@ -31,7 +31,7 @@ support:
   plantuml: none
 added: 2026-09-17
 last_verified: 2026-09-17
-sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary, https://www.datawrapper.de/blog/chart-types-guide, https://vega.github.io/vega-lite/docs/geoshape.html, https://plotly.com/javascript/choropleth-maps/, https://geopandas.org/en/stable/docs/user_guide/mapping.html, https://colorbrewer2.org]
+sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary, https://www.datawrapper.de/blog/chart-types-guide, https://vega.github.io/vega-lite/docs/geoshape.html, https://plotly.com/javascript/choropleth-maps/, https://geopandas.org/en/stable/docs/user_guide/mapping.html, https://colorbrewer2.org, https://geographicdata.science/book/notebooks/05_choropleth.html]
 ---
 
 # Choropleth map
@@ -52,6 +52,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 - More than about 7 classes, or a continuous rainbow scale: readers cannot order the colours. Use 4 to 7 classes of one hue, or a perceptually uniform ramp.
 - Data at a different resolution from the boundaries (points, or regions that changed over time): aggregate honestly or use a `dot-density-map`.
 - Several measures or several time points: one map per measure as `small-multiples`, never one map with mixed encodings.
+- Maps of one measure (years, scenarios) each with its own classes: when every region rises, both maps look the same. Cut one set of classes on the values of all the maps (Rey, Arribas-Bel and Wolf 2023 pp. 128-129).
 
 ## Substitutes
 
@@ -66,6 +67,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 - Colour lightness is the least accurate elementary encoding (Cleveland and McGill 1984; Heer and Bostock 2010), so a choropleth is for pattern, not value; label the extremes and give a table for lookups. Rated `medium`: strong practitioner consensus (FT, Datawrapper, Brewer) but no perception study showing choropleths beat alternatives at a defined task.
 - Class count and scheme: Brewer's ColorBrewer guidance (sequential one hue, 3 to 7 classes, diverging around a real midpoint) is the standard; class breaks (quantile, equal interval, Jenks) change the picture, so state which one was used.
+- Shared classes, measured 2026-12-22 on 2,703 census tracts in Georgia (home value, 2015-19 against 2016-20, five quantile classes): the median tract rose 5.5%. With classes per map, 14% of tracts moved up a class, 14% down, and 29 tracts that rose by over 2% dropped one. With one set of classes 22% moved up, 7% down, and none of the risen tracts dropped.
 - Rates over totals: FT Visual Vocabulary and Datawrapper both make this the first rule for choropleths; area-weighted perception exaggerates large regions.
 - Franconeri et al. 2021: colour scales are one of the main sources of misleading charts; a legend with real values at each break, and annotation of the finding, reduce misreading.
 
@@ -94,13 +96,15 @@ Not supported by `cw.py build`; every recipe is hand-written. All targets need a
 
 `lookup` joins the CSV to the geometry; `bin` gives classes (drop it for a continuous ramp); `"type": "quantile"` in the scale gives quantile classes. Projections: `albersUsa` (US), `equalEarth` (world); avoid `mercator` for choropleths. Render with `cw.py render --target vega-lite --in map.vl.json --out map.png`.
 
+Several maps of one measure: put them in one spec (`"hconcat": [...]`), which shares the colour scale, so `quantile` classes come from all the values. Separate files need the same breaks written into each: `"scale": {"type": "threshold", "domain": [790, 1022, 1236, 1515], "scheme": "blues"}`, with the breaks from `statistics.quantiles(values_of_all_maps, n=5)`. `cw.py lint a.vl.json b.vl.json` warns `colour-scale-drift` when they differ.
+
 ### plotly
 
 `{"type": "choropleth", "locations": ["CA", "TX"], "locationmode": "USA-states", "z": [5.1, 4.2], "colorscale": "Blues"}` with `layout.geo.scope = "usa"`; built-in geometries for countries (ISO-3) and US states, `geojson` plus `featureidkey` for anything else. Python: `px.choropleth(df, locations="iso3", color="rate", color_continuous_scale="Blues")`. Write HTML with `include_plotlyjs="cdn"`; static PNG needs Chrome.
 
 ### matplotlib
 
-`gdf = geopandas.read_file("counties.geojson").merge(df, on="id"); gdf.plot(column="rate", cmap="Blues", scheme="quantiles", k=5, legend=True, edgecolor="white", linewidth=0.3, ax=ax); ax.set_axis_off()`. `scheme` needs `mapclassify`. Save with `fig.savefig("map.png", dpi=200)`. Run through `cw.py render --target matplotlib --in map.py --out map.png`.
+`gdf = geopandas.read_file("counties.geojson").merge(df, on="id"); gdf.plot(column="rate", cmap="Blues", scheme="quantiles", k=5, legend=True, edgecolor="white", linewidth=0.3, ax=ax); ax.set_axis_off()`. `scheme` needs `mapclassify`. Several maps of one measure: `scheme="user_defined", classification_kwds={"bins": [*breaks, highest]}` with the same breaks in every call. Save with `fig.savefig("map.png", dpi=200)`. Run through `cw.py render --target matplotlib --in map.py --out map.png`.
 
 ### echarts
 
@@ -112,4 +116,5 @@ Hand-written: series type `map` after `echarts.registerMap` with GeoJSON. See `k
 
 ## Notes
 
+- 2026-12-22: shared classes for map series. Recipes rendered with vl-convert 1.9.0 and geopandas 1.2.1.
 - 2026-09-17: written from the 2026-09-17 taxonomy research. `chartjs` is `none` because the chartjs target file lists no map support; `mermaid` has no map type at all.

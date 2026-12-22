@@ -720,6 +720,187 @@ class Round7Tests(unittest.TestCase):
             self.assertEqual((rc, json.loads(out)["warnings"]), (0, []), f)
 
 
+class TableTests(unittest.TestCase):
+    """Few 2012: tables built and checked, panels in order; Rey, Arribas-Bel and Wolf 2023: one set of classes per map series."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def csv(self, text, name="t.csv"):
+        (self.tmp / name).write_text(text, encoding="utf-8")
+        return str(self.tmp / name)
+
+    def table(self, data, *argv, target="markdown", rc=0):
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err):
+            got, out = run("build", "--chart", "table", "--target", target, "--data", data, *argv)
+        self.assertEqual(got, rc, out)
+        self.notes = err.getvalue()
+        return out
+
+    def lint(self, text, *argv):
+        p = self.tmp / "n.md"
+        p.write_bytes(text.encode("utf-8"))
+        rc, out = run("--json", "lint", str(p), *argv)
+        return rc, [(f["code"], int(f["spec"].rsplit(":", 1)[1])) for f in json.loads(out)["findings"]]
+
+    def test_numbers_line_up_and_words_stay_words(self):
+        data = self.csv('plant,cost,wait,growth,opened,lead\nOslo,1284.5,12 ms,4.2%,1998,R. Holm\n"A|B <Sons>",98200.25,300 ms,-1.1%,2016,\nQuito,,7 ms,12%,2020,S. Rao\n')
+        out = self.table(data, "--x", "plant", "--y", "cost,wait,growth,opened,lead", "--title", "Costs", "--source", "Ledger, 2026")
+        self.assertEqual(out.splitlines(), [
+            "**Costs**", "",
+            "| plant | cost | wait (ms) | growth | opened | lead |",
+            "|---|---:|---:|---:|---|---|",
+            r"| A\|B &lt;Sons> | 98,200.25 | 300 | -1.1% | 2016 |  |",
+            "| Oslo | 1,284.50 | 12 | 4.2% | 1998 | R. Holm |",
+            "| Quito | – | 7 | 12.0% | 2020 | S. Rao |",
+            "", "Source: Ledger, 2026"])
+        self.assertIn("| Oslo | 1,285 |", self.table(data, "--x", "plant", "--y", "cost", "--decimals", "0"))  # half goes up, as in a spreadsheet
+        kept = self.table(data, "--x", "plant", "--y", "cost", "--flag", "keepOrder")
+        self.assertLess(kept.index("Oslo"), kept.index("Sons"))
+
+    def test_long_tails_are_cut_and_said(self):
+        out = self.table(self.csv("m,loss\na,0.123456789\nb,0.0123456789\n"), "--x", "m", "--y", "loss")
+        self.assertIn("| a | 0.1235 |\n| b | 0.0123 |", out)
+        self.assertIn("rounded from 10 to 4 decimals", self.notes)
+
+    def test_crosstab_order_and_totals(self):
+        data = self.csv("team,year,cost\nA,2025,3\nB,2025,20\nA,2024,4\nB,2024,1\nC,2025,9\n")
+        out = self.table(data, "--x", "team", "--series", "year", "--y", "cost", "--flag", "total")
+        self.assertEqual(out.splitlines(), ["| team | 2024 | 2025 | Total |", "|---|---:|---:|---:|", "| B | 1 | 20 | 21 |", "| C | – | 9 | 9 |",
+                                            "| A | 4 | 3 | 7 |", "| **Total** | **5** | **32** | **37** |"])
+        rates = self.table(self.csv("team,error rate,cost\nA,0.1,3\nB,0.2,20\n"), "--x", "team", "--y", "error rate,cost", "--flag", "total")
+        self.assertIn("| **Total** |  | **23** |", rates)
+        self.assertIn("no total for 'error rate'", self.notes)
+        gaps = self.table(self.csv("team,year,error rate\nA,2024,4%\nA,2025,4%\nB,2025,6%\n"), "--x", "team", "--series", "year", "--y", "error rate")
+        self.assertLess(gaps.index("| B |"), gaps.index("| A |"))  # 6% ranks above 4% although A has two years
+        means = self.table(self.csv("team,score\nA,3\nA,4\nB,9\n"), "--x", "team", "--y", "score", "--agg", "mean", "--flag", "total")
+        self.assertEqual(means.splitlines()[2:], ["| B | 9.0 |", "| A | 3.5 |"])
+        self.assertIn("averages do not add up", self.notes)
+
+    def test_dates_with_slashes_run_by_time(self):
+        def heads(days):
+            data = self.csv("shop,day,sold\n" + "".join(f"{s},{d},{i}\n" for s in "AB" for i, d in enumerate(days)))
+            return self.table(data, "--x", "shop", "--series", "day", "--y", "sold").splitlines()[0].strip("| ").split(" | ")[1:]
+        self.assertEqual(heads(["1/1/2024", "9/1/2023", "10/1/2023"]), ["9/1/2023", "10/1/2023", "1/1/2024"])
+        self.assertEqual(heads(["5/1/24", "31/12/23", "28/2/24"]), ["31/12/23", "5/1/24", "28/2/24"])  # a first number over 12 is a day
+        self.assertEqual(heads(["2024-02", "2023-11"]), ["2023-11", "2024-02"])
+
+    def test_a_column_named_twice_is_not_added_twice(self):
+        self.assertIn("| b | 2 |", self.table(self.csv("k,v\na,1\nb,2\n"), "--x", "k", "--y", "v, v,"))
+        self.assertEqual(self.notes, "")
+
+    def test_a_measure_that_falls_back_to_text_says_why(self):
+        self.assertIn("| a | 3 |", self.table(self.csv("k,v\na,3\nb,4\nc,\"3,5\"\n"), "--x", "k", "--y", "v"))
+        self.assertIn("'v' is printed as text, because '3,5' is not", self.notes)
+        self.table(self.csv("k,v\na,red\nb,4\nc,blue\n"), "--x", "k", "--y", "v")
+        self.assertEqual(self.notes, "")  # words with a number among them are words
+
+    def test_html_and_terminal(self):
+        data = self.csv("plant,cost\nOslo,12.5\nA & B,1300\n")
+        page = self.tmp / "p.html"
+        self.table(data, "--x", "plant", "--y", "cost", "--title", "A <b> & c", "--html", "--out", str(page), target="html")
+        text = page.read_text(encoding="utf-8")
+        for part in ("<title>A &lt;b&gt; &amp; c</title>", "<caption>A &lt;b&gt; &amp; c</caption>", '<th scope="col" class="n">cost</th>',
+                     '<tr><th scope="row">A &amp; B</th><td class="n">1,300.0</td></tr>', "tabular-nums",
+                     ".cw-table tfoot{display:table-row-group}"):  # else the grand total prints at the foot of every page
+            self.assertIn(part, text)
+        self.assertEqual(self.table(data, "--x", "plant", "--y", "cost", target="terminal"), "plant     cost\n──────────────\nA & B  1,300.0\nOslo      12.5\n")
+        wide = self.table(self.csv("city,pop\n東京,14\nRome,3\n"), "--x", "city", "--y", "pop", target="terminal")
+        self.assertEqual(wide, "city  pop\n─────────\n東京   14\nRome    3\n")  # each of the two letters fills two columns
+
+    def test_markdown_names_the_mermaid_target(self):
+        self.assertIn("--chart table", run("show", "table", "--section", "build", "--target", "markdown")[1])
+        args = ("build", "--chart", "line", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price", "--target")
+        self.assertEqual(run(*args, "markdown"), run(*args, "mermaid"))
+
+    def test_table_refusals(self):
+        data = self.csv("team,year,cost,n\nA,2025,3,1\nA,2025,4,1\n")
+        self.assertIn("give one --y", self.table(data, "--x", "team", "--series", "year", "--y", "cost,n", rc=1))
+        self.assertIn("combine them", self.table(data, "--x", "team", "--y", "cost", "--agg", "none", rc=1))
+        self.assertIn("'margin' is a rate", self.table(self.csv("team,margin\nA,10%\nA,20%\n", "m.csv"), "--x", "team", "--y", "margin", rc=1))
+        self.assertIn("'absent' not in", self.table(data, "--x", "team", "--y", "cost,absent", rc=1))
+        self.assertIn("markdown, html and terminal", self.table(data, "--x", "team", "--y", "cost", target="docx", rc=1))
+
+    def test_markdown_lint(self):
+        good = "| m | ms | sha | year |\n|---|---:|---|---|\n| a | 1.50 | 12 | 2024 |\n| b | 12.25 | 7 | 2025 |\n| c | 3.00 | 9 | 2026 |\n"
+        self.assertEqual(self.lint(good.replace("sha", "id")), (0, []))
+        self.assertEqual(self.lint(good.replace("---:", ":---:").replace("sha", "id")), (0, [("number-left", 2)]))
+        self.assertEqual(self.lint(good.replace("1.50", "1.5").replace("sha", "id")), (0, [("mixed-decimals", 1)]))
+        self.assertEqual(self.lint("| m | size |\n|---|---:|\n| a | 900 KB |\n| b | 1.2 MB |\n| c | 3 MB |\n")[1], [("mixed-units", 1)])
+        left = good.replace("---:", "---").replace("sha", "id")
+        self.assertEqual(self.lint("".join("> " + ln for ln in left.splitlines(True))), (0, [("number-left", 2)]))
+        self.assertEqual(self.lint(left.replace("|---|---|---|---|", "\t|\t".join(["---"] * 4))), (0, [("number-left", 2)]))
+        self.assertEqual(self.lint("| Function | GPIO |\n|---|---|\n| LED | 13 |\n| Relay | 12 |\n| Button | 0 |\n"), (0, []))  # a pin is a name, not an amount
+        self.assertEqual(self.lint("| State | Value | statusCode |\n|---|---|---|\n| off | 0 | 200 |\n| on | 1 | 404 |\n| idle | 2 | 503 |\n"), (0, []))  # neither is a step of a scale
+        self.assertEqual(self.lint(left.replace("1.50", "`1`").replace("12.25", "`-1`").replace("3.00", "`7.0`")), (0, []))  # defaults of a function, not measurements
+        self.assertEqual(self.lint("```\n" + good.replace("---:", "---") + "```\n"), (0, []))  # a sample of a table is not a table
+        self.assertEqual(self.lint("| Key | Use |\n|---|---|\n| `a|b` | lost |\n| c | kept |\n"), (1, [("lost-cells", 3)]))
+
+    def test_markdown_fix_touches_nothing_else(self):
+        text = "Text | with 5\r\n\r\n| m | ms |\r\n| :-- | :--: |\r\n| `a|b` | 1 |\r\n| `c\\|d` | 22 |\r\n| e | 3 |\r\n| f | 4 |\r\nx | 5 | z\r\n"
+        rc, found = self.lint(text, "--fix")
+        self.assertEqual((self.tmp / "n.md").read_bytes().decode("utf-8"), text.replace(":--:", "---:").replace("`a|b`", "`a\\|b`"))
+        self.assertEqual((rc, found), (1, [("lost-cells", 9)]))  # a row nobody can repair by rule
+        before = (self.tmp / "n.md").read_bytes()
+        rc, out = run("lint", "--fix", str(self.tmp / "n.md"), str(FIX / "lint" / "good-stacked-stroke.vl.json"))
+        self.assertEqual((self.tmp / "n.md").read_bytes(), before)
+        self.assertRegex(out, r"n\.md:9: fail: lost-cells")
+
+    def test_small_multiples_order_and_columns(self):
+        rows = [f"{t},{x},{v}" for t, v in (("Admin", 1), ("Legal", 9), ("Sales", 5)) for x in ("north", "south")]
+        data = self.csv("team,region,cost\n" + "\n".join(rows) + "\n")
+        args = ("--chart", "small-multiples", "--data", data, "--x", "region", "--y", "cost", "--series", "team")
+        spec = json.loads(run("build", "--target", "vega-lite", *args)[1])
+        by_value = {"field": "cost", "op": "mean", "order": "descending"}
+        self.assertEqual((spec["facet"]["sort"], spec["spec"]["encoding"]["x"]["sort"], spec["columns"]), (by_value, by_value, 3))
+        self.assertNotIn("columns", spec["facet"])  # ignored there: every panel would land in one row
+        self.assertIn('sort: {fx: "-y", x: "-y", reduce: "mean"}', run("build", "--target", "observable-plot", *args)[1])
+        data = self.csv("q,month,cost\nQ1,2026-01,3\nQ2,2026-01,9\n")
+        args = ("--chart", "small-multiples", "--data", data, "--x", "month", "--y", "cost", "--series", "q")
+        self.assertNotIn("sort", json.loads(run("build", "--target", "vega-lite", *args)[1])["facet"])
+        self.assertNotIn("sort", run("build", "--target", "observable-plot", *args)[1])
+
+    def test_facet_lints(self):
+        rows = [{"t": t, "x": i, "v": i} for t in ("Ash", "Elm", "Fir", "Gum", "Oak", "Yew") for i in range(5)]
+        enc = {"x": {"field": "x", "type": "quantitative"}, "y": {"field": "v", "type": "quantitative"}}
+        own = {"scale": {"y": "independent"}}
+        spec = {"title": LintTests.SRC, "data": {"values": rows}, "facet": {"field": "t", "type": "nominal", "columns": 3}, "resolve": own,
+                "spec": {"mark": "line", "encoding": enc}}
+        mine = {"panel-scales", "panel-order", "facet-columns", "secondary-axis"}
+        codes = lambda s: {f["code"] for f in cw.lint_vega_lite(s)} & mine
+        self.assertEqual(codes(spec), mine - {"secondary-axis"})
+        fixed = {**spec, "facet": {"field": "t", "type": "nominal", "sort": {"field": "v", "op": "mean"}}, "columns": 3,
+                 "title": {"text": "Oaks grow", "subtitle": "Each panel has its own scale. Source: X, 2026"}}
+        self.assertEqual(codes(fixed), set())
+        chan = {"title": LintTests.SRC, "data": {"values": rows}, "mark": "line", "resolve": own,
+                "encoding": {**enc, "facet": {"field": "t", "type": "nominal", "columns": 3}}}
+        self.assertEqual(codes(chan), {"panel-scales", "panel-order"})
+        groups = {**chan, "resolve": {"scale": {"x": "independent"}}, "mark": "bar", "encoding": {**chan["encoding"], "x": {"field": "x", "type": "ordinal"}}}
+        self.assertEqual(codes(groups), {"panel-order"})  # categories of its own only leave out empty slots (Vega-Lite's grouped bar example)
+        counts = {**chan, "encoding": {**chan["encoding"], "y": {"aggregate": "count"}}}
+        self.assertEqual(codes(counts), {"panel-scales", "panel-order"})
+        layered = {"title": LintTests.SRC, "data": {"values": rows}, "resolve": own, "layer": [{"mark": "line", "encoding": enc}, {"mark": "line", "encoding": enc}]}
+        self.assertEqual(codes(layered), {"secondary-axis"})
+
+    def test_data_without_field_names_is_linted(self):
+        for values in ([12, 23, 47], "a\n1\n2", {"hits": [{"a": 1}]}):  # three of the official Vega-Lite examples
+            spec = {"data": {"values": values}, "mark": "bar", "encoding": {"y": {"field": "data", "type": "quantitative", "bin": True}, "x": {"field": "data", "type": "nominal"}}}
+            self.assertIn("missing-chart-title", {f["code"] for f in cw.lint_vega_lite(spec)})
+
+    def test_maps_in_a_series_share_classes(self):
+        def shade(field, **scale):
+            return {"mark": "geoshape", "encoding": {"color": {"field": field, "type": "quantitative", "scale": {"type": "quantile", **scale}}}}
+        drift = lambda *specs: [f["code"] for f in cw.lint_dashboard([(str(i), s) for i, s in enumerate(specs)]) if f["code"] == "colour-scale-drift"]
+        self.assertEqual(drift(shade("rent"), shade("rent")), ["colour-scale-drift"])
+        self.assertEqual(drift(shade("rent", domain=[1, 2]), shade("rent", domain=[1, 3])), ["colour-scale-drift"])
+        self.assertEqual(drift(shade("rent", domain=[1, 2]), shade("rent", domain=[1, 2])), [])
+        self.assertEqual(drift(shade("rent"), shade("age")), [])
+
+
 class DirectoryTests(unittest.TestCase):
     def test_the_directory_copy_is_current(self):
         done = subprocess.run([sys.executable, str(ROOT / "dev/build_directory.py"), "--check"], stdout=subprocess.PIPE,
