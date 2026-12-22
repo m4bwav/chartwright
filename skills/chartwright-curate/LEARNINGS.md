@@ -14,16 +14,6 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Scope: skill
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-10-17
 
-<!-- Example (delete once you have a real entry):
-### L-001 · 2026-09-17 · One-line lesson in plain words
-- Trigger: what happened, with dates or counts
-- Hypothesis: why
-- Rule: the shortest instruction that prevents the trigger
-- Evidence: C-20260917-1, T-20260917-1, confirmed 2026-09-17
-- Scope: skill | repo:<slug> | env:<name> | global
-- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-09-17
--->
-
 ### L-20260918-1 · 2026-09-18 · A plugin installed mid-session is invisible to that session's Skill tool
 - Trigger: every eval run in the creating session got "Unknown skill: chartwright" although `claude plugin install` had succeeded; testers fell back to reading SKILL.md and running cw.py by hand.
 - Hypothesis: the skill registry is built at session start; subagents inherit it.
@@ -37,4 +27,3 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: T-20260918-2 (in repo, no Skill call) vs T-20260918-3 (neutral directory, Skill call in the trace).
 - Rule: run trigger cases from a neutral working directory; in-repo results count only for action evidence.
 - Apply: evergreen-test for this plugin starts `claude -p` from a scratch folder.
-

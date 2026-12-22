@@ -6,16 +6,6 @@ Write an entry the moment a real signal happens: a user correction, the same err
 
 ## Active
 
-<!-- Example (delete once you have a real entry):
-### L-001 · 2026-09-17 · One-line lesson in plain words
-- Trigger: what happened, with dates or counts
-- Hypothesis: why
-- Rule: the shortest instruction that prevents the trigger
-- Evidence: C-20260917-1, T-20260917-1, confirmed 2026-09-17
-- Scope: skill | repo:<slug> | env:<name> | global
-- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-09-17
--->
-
 ### L-002 · 2026-09-18 · A real README and a Word destination exposed CLI and reference gaps the fixtures never hit
 - Former ID: date-style 20260918-3 (renumbered 2026-10-03, C-20261003-2)
 - Trigger: two fresh-context runs on 2026-09-18 (another project's README; a .docx in a scratch folder), both passing on evidence but each hitting friction.
@@ -41,17 +31,23 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Rule: trigger evals run from a session started after the install; same-session trigger results are recorded as inconclusive.
 - Apply: after installing or renaming a skill, run evergreen-test from a fresh session; treat same-session trigger results as inconclusive, not failing.
 
-### L-003 · 2026-11-19 · `cw.py` returns a non-zero exit only with --strict
+### L-006 · 2026-11-19 · `cw.py` returns a non-zero exit only with --strict
 - Trigger: a test expected `cw.main(["lint", spec])` to return 1 on a lie-factor fail and got 0.
+- Hypothesis: a lint is expected to fail through its exit code; here one global flag decides that for every command.
 - Rule: `main` returns 0 unless `--strict` is given, for every subcommand; scripts and CI that gate on lint call `cw.py --strict lint spec.json`.
+- Evidence: C-20261119-1, the lint test of that day
 - Apply: the build-and-verify Verify line and the test use `--strict`.
 
 ### L-004 · 2026-11-21 · `adjacent-contrast` fires on the recommended blue and orange pair
 - Trigger: Abbott's 3:1 rule between touching segments flags #1f77b4 against #ff7f0e (about 1.9:1), the pair other checks recommend.
+- Hypothesis: the two colours differ in hue and hardly in luminance, and the rule measures luminance.
 - Rule: the fix is a 1-2 px white stroke between segments, not a new palette; the check stays a warning and fires only when the colour field exists in the data (a real stack).
+- Evidence: about 1.9:1 measured for the pair, 2026-11-21; test_adjacent_contrast_needs_a_real_stack
 - Apply: `lint_round7`, test_adjacent_contrast_needs_a_real_stack.
 
 ### L-005 · 2026-11-21 · Four-digit numbers pass `_is_time`
 - Trigger: `CW data` called a users column (12000, 3100, 1450) mixed text, because 3100 and 1450 match the year pattern.
+- Hypothesis: a pattern for years cannot tell a year from a count with four digits.
 - Rule: in data checks, a value counts as a number whenever it parses, and a column is a date column only when every value is a date or the non-dates are not numbers.
+- Evidence: the users column 12000, 3100, 1450 in `CW data`, 2026-11-21
 - Apply: `data_checks`.
