@@ -813,6 +813,9 @@ class TableTests(unittest.TestCase):
         self.assertEqual(self.lint("| m | size |\n|---|---:|\n| a | 900 KB |\n| b | 1.2 MB |\n| c | 3 MB |\n")[1], [("mixed-units", 1)])
         left = good.replace("---:", "---").replace("sha", "id")
         self.assertEqual(self.lint("".join("> " + ln for ln in left.splitlines(True))), (0, [("number-left", 2)]))
+        self.assertEqual(self.lint(left.replace("|---|---|---|---|", "\t|\t".join(["---"] * 4))), (0, [("number-left", 2)]))
+        self.assertEqual(self.lint("| Function | GPIO |\n|---|---|\n| LED | 13 |\n| Relay | 12 |\n| Button | 0 |\n"), (0, []))  # a pin is a name, not an amount
+        self.assertEqual(self.lint("| State | Value | statusCode |\n|---|---|---|\n| off | 0 | 200 |\n| on | 1 | 404 |\n| idle | 2 | 503 |\n"), (0, []))  # neither is a step of a scale
         self.assertEqual(self.lint(left.replace("1.50", "`1`").replace("12.25", "`-1`").replace("3.00", "`7.0`")), (0, []))  # defaults of a function, not measurements
         self.assertEqual(self.lint("```\n" + good.replace("---:", "---") + "```\n"), (0, []))  # a sample of a table is not a table
         self.assertEqual(self.lint("| Key | Use |\n|---|---|\n| `a|b` | lost |\n| c | kept |\n"), (1, [("lost-cells", 3)]))

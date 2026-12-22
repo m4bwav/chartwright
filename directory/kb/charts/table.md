@@ -81,7 +81,7 @@ Layout (Few 2012 ch. 8, pp. 158-183; practitioner rules, not tested in studies):
 ## Accessibility
 
 - A real HTML table (`<table>`, `<th scope="col">`, a `<caption>`) or a markdown table, never an image of a table; screen readers navigate by cell.
-- Numbers right-aligned with one count of decimals and thousands separators; text left-aligned; units in the header, not in every cell. Codes, years and ids are text. In Markdown tables this is the usual fault: 67% of the 950 number columns in 2,995 tables from working repositories were not right-aligned (measured 2026-12-22). `cw.py lint notes.md` finds them and `--fix` sets them.
+- Numbers right-aligned with one count of decimals and thousands separators; text left-aligned; units in the header, not in every cell. Codes, years and ids are text. In Markdown tables this is the usual fault: 94% of the 657 number columns in 2,997 tables from working repositories were not right-aligned, and 72% of the 1,877 in the docs of 12 public ones (measured 2026-12-22). `cw.py lint notes.md` finds them and `--fix` sets them.
 - Inline bars and heat fills are decoration; the value stays printed in the cell at 4.5:1 contrast against any fill (use light fills only).
 - Light striping in one direction so rows of 8 or more columns can be followed.
 - Repeat the header row on every printed page: `<thead>` does it by itself in a browser, Word and Excel need the setting below.
@@ -106,7 +106,7 @@ A Markdown table, which every Mermaid host renders. `--target markdown` is the s
 
 The builder moves a unit that every cell repeats into the header, leaves codes and years as text, prints a dash for a missing value, refuses to add rates or averages, and escapes `|` and `<` in the data. `--decimals N` sets the decimals, `--flag keepOrder` keeps the file's order, `--agg none` stops when two rows share a cell.
 
-Check tables written by hand with `cw.py lint notes.md`: `number-left`, `mixed-decimals`, `mixed-units`, and `lost-cells`, a row whose extra cells GitHub drops without a word. The usual cause is a pipe inside backticks, which still ends the cell (GitHub Flavored Markdown 4.10): write `\|` there too. `--fix` right-aligns number columns and escapes those pipes, and changes nothing else.
+Check tables written by hand with `cw.py lint notes.md`: `number-left`, `mixed-decimals`, `mixed-units`, and `lost-cells`, a row whose extra cells GitHub drops without a word. The usual cause is a pipe inside backticks, which still ends the cell (GitHub Flavored Markdown 4.10): write `\|` there too. `--fix` right-aligns number columns and escapes those pipes, and changes nothing else. It is for pages GitHub renders: a Jekyll site (kramdown) needs no escape inside backticks and would show the backslash.
 
 A block-character bar column (`████░░`) gives an inline bar in plain markdown. Hand-written.
 

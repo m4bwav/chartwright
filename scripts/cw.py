@@ -1462,7 +1462,8 @@ _NUM_CELL = re.compile(r"[~≈<>≤≥±]*\s*(?P<sign>[-−–+]?)\s*(?P<cur>US\
 _CODES = {"id", "year", "zip", "code", "key", "phone", "isbn", "pid", "arxiv", "fips", "geoid", "apn", "tract"}
 _POSITIONS = {"no", "nr", "issue", "pr", "line", "lines", "step", "rank", "port", "version", "page", "pages", "chapter", "ch", "phase", "week", "day",
               "date", "seed", "level", "run", "round", "tier", "index", "priority", "order", "row", "col", "case", "session", "frame", "shot", "part",
-              "scene", "take", "batch", "status", "exit"}
+              "scene", "take", "batch", "status", "exit", "pin", "gpio", "idx", "bit", "flag", "option", "channel", "slot", "register", "address",
+              "item", "question", "section"}
 _UNIT_FAMILIES = [set(f.split()) for f in ("k K M B bn T thousand million billion", "B KB kB MB GB TB KiB MiB GiB TiB",
                                            "ns us µs ms s sec min m h hr d", "mm cm m km in ft mi", "mg g kg t")]
 
@@ -1492,7 +1493,8 @@ def _cell(v):
 
 def _is_label(name, nums, words=_CODES) -> bool:
     years = all(1800 <= c["v"] <= 2100 and not (c["dec"] or c["unit"] or c["cur"]) for c in nums)
-    return years or str(name).strip() == "#" or bool(_name_tokens(name) & words and not _name_tokens(name) & {"count", "total", "sum"})
+    said = _name_tokens(name)
+    return years or str(name).strip() == "#" or bool((said & words or any(t.endswith("code") for t in said)) and not said & {"count", "total", "sum"})
 
 
 def _in_order(labels, ascending=False) -> bool:
@@ -1648,7 +1650,7 @@ def md_tables(lines):
         m = re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", lines[i])
         if m:
             fence = "" if fence and m[1].startswith(fence) else fence or m[1]
-        elif not fence and "|" in lines[i] and "-|" in lines[i + 1].replace(" ", "").replace(":", "") + "|" and re.fullmatch(r"\|?(\s*:?-+:?\s*\|)*(\s*:?-+:?)?", lines[i + 1].strip()):
+        elif not fence and "|" in lines[i] and "-|" in re.sub(r"[\s:]", "", lines[i + 1]) + "|" and re.fullmatch(r"\|?(\s*:?-+:?\s*\|)*(\s*:?-+:?)?", lines[i + 1].strip()):
             head, sep = _md_cells(lines[i]), _md_cells(lines[i + 1])
             pad = len(lines[i]) - len(lines[i].lstrip())
             outer = next((ln for ln in reversed(lines[:i]) if ln.strip() and len(ln) - len(ln.lstrip()) < pad), "") if pad > 3 else "-"
@@ -1669,7 +1671,7 @@ def lint_table(head, sep, rows) -> list[tuple]:
         cells = [(r[c], _cell(r[c])) for r in rows if c < len(r) and not _no_value(r[c])]
         nums = [(t, n) for t, n in cells if n]
         v = [n["v"] for _, n in nums]
-        counting = c == 0 and all(b - a == 1 for a, b in zip(v, v[1:]))  # 1, 2, 3 down the first column
+        counting = len(steps := {b - a for a, b in zip(v, v[1:])}) == 1 and steps != {0}  # 1, 2, 3 or 0, 10, 20: a scale, not amounts
         if len(nums) < 3 or len(nums) < 0.8 * len(cells) or counting or _is_label(name, [n for _, n in nums], _CODES | _POSITIONS):
             continue
         if not re.fullmatch(r"-+:", align):
@@ -2594,7 +2596,7 @@ def main(argv=None):
     p.add_argument("--kind", required=True, choices=["markdown", "web", "image", "office", "terminal"]); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_new_target)
     p = sp.add_parser("note"); p.add_argument("slug"); p.add_argument("text"); p.set_defaults(fn=cmd_note)
     sp.add_parser("doctor").set_defaults(fn=cmd_doctor)
-    p = sp.add_parser("lint", help="integrity checks on Vega-Lite specs (lie factor, uneven time, colour; several specs or --dashboard adds cross-panel checks) and on the tables of Markdown files"); p.add_argument("spec", nargs="+"); p.add_argument("--fix", action="store_true", help="Markdown files: right-align number columns and escape pipes inside backticks, in place"); p.add_argument("--dashboard", action="store_true", help="lint each concat panel and check colours and chart types across panels"); p.set_defaults(fn=cmd_lint)
+    p = sp.add_parser("lint", help="integrity checks on Vega-Lite specs (lie factor, uneven time, colour; several specs or --dashboard adds cross-panel checks) and on the tables of Markdown files"); p.add_argument("spec", nargs="+"); p.add_argument("--fix", action="store_true", help="Markdown files GitHub renders: right-align number columns and escape pipes inside backticks, in place (a Jekyll site needs no escape there)"); p.add_argument("--dashboard", action="store_true", help="lint each concat panel and check colours and chart types across panels"); p.set_defaults(fn=cmd_lint)
     sp.add_parser("targets").set_defaults(fn=cmd_targets)
     p = sp.add_parser("tested", help="record a platform test for a target"); p.add_argument("slug"); p.add_argument("--platform", required=True, help="Windows, macOS, Linux, or a host name"); p.add_argument("text"); p.set_defaults(fn=cmd_tested)
     a = ap.parse_args(_hoist_globals(argv if argv is not None else sys.argv[1:]))
