@@ -781,6 +781,24 @@ class TableTests(unittest.TestCase):
         self.assertEqual(means.splitlines()[2:], ["| B | 9.0 |", "| A | 3.5 |"])
         self.assertIn("averages do not add up", self.notes)
 
+    def test_dates_with_slashes_run_by_time(self):
+        def heads(days):
+            data = self.csv("shop,day,sold\n" + "".join(f"{s},{d},{i}\n" for s in "AB" for i, d in enumerate(days)))
+            return self.table(data, "--x", "shop", "--series", "day", "--y", "sold").splitlines()[0].strip("| ").split(" | ")[1:]
+        self.assertEqual(heads(["1/1/2024", "9/1/2023", "10/1/2023"]), ["9/1/2023", "10/1/2023", "1/1/2024"])
+        self.assertEqual(heads(["5/1/24", "31/12/23", "28/2/24"]), ["31/12/23", "5/1/24", "28/2/24"])  # a first number over 12 is a day
+        self.assertEqual(heads(["2024-02", "2023-11"]), ["2023-11", "2024-02"])
+
+    def test_a_column_named_twice_is_not_added_twice(self):
+        self.assertIn("| b | 2 |", self.table(self.csv("k,v\na,1\nb,2\n"), "--x", "k", "--y", "v, v,"))
+        self.assertEqual(self.notes, "")
+
+    def test_a_measure_that_falls_back_to_text_says_why(self):
+        self.assertIn("| a | 3 |", self.table(self.csv("k,v\na,3\nb,4\nc,\"3,5\"\n"), "--x", "k", "--y", "v"))
+        self.assertIn("'v' is printed as text, because '3,5' is not", self.notes)
+        self.table(self.csv("k,v\na,red\nb,4\nc,blue\n"), "--x", "k", "--y", "v")
+        self.assertEqual(self.notes, "")  # words with a number among them are words
+
     def test_html_and_terminal(self):
         data = self.csv("plant,cost\nOslo,12.5\nA & B,1300\n")
         page = self.tmp / "p.html"
@@ -791,6 +809,8 @@ class TableTests(unittest.TestCase):
                      ".cw-table tfoot{display:table-row-group}"):  # else the grand total prints at the foot of every page
             self.assertIn(part, text)
         self.assertEqual(self.table(data, "--x", "plant", "--y", "cost", target="terminal"), "plant     cost\n──────────────\nA & B  1,300.0\nOslo      12.5\n")
+        wide = self.table(self.csv("city,pop\n東京,14\nRome,3\n"), "--x", "city", "--y", "pop", target="terminal")
+        self.assertEqual(wide, "city  pop\n─────────\n東京   14\nRome    3\n")  # each of the two letters fills two columns
 
     def test_markdown_names_the_mermaid_target(self):
         self.assertIn("--chart table", run("show", "table", "--section", "build", "--target", "markdown")[1])
@@ -859,8 +879,17 @@ class TableTests(unittest.TestCase):
         chan = {"title": LintTests.SRC, "data": {"values": rows}, "mark": "line", "resolve": own,
                 "encoding": {**enc, "facet": {"field": "t", "type": "nominal", "columns": 3}}}
         self.assertEqual(codes(chan), {"panel-scales", "panel-order"})
+        groups = {**chan, "resolve": {"scale": {"x": "independent"}}, "mark": "bar", "encoding": {**chan["encoding"], "x": {"field": "x", "type": "ordinal"}}}
+        self.assertEqual(codes(groups), {"panel-order"})  # categories of its own only leave out empty slots (Vega-Lite's grouped bar example)
+        counts = {**chan, "encoding": {**chan["encoding"], "y": {"aggregate": "count"}}}
+        self.assertEqual(codes(counts), {"panel-scales", "panel-order"})
         layered = {"title": LintTests.SRC, "data": {"values": rows}, "resolve": own, "layer": [{"mark": "line", "encoding": enc}, {"mark": "line", "encoding": enc}]}
         self.assertEqual(codes(layered), {"secondary-axis"})
+
+    def test_data_without_field_names_is_linted(self):
+        for values in ([12, 23, 47], "a\n1\n2", {"hits": [{"a": 1}]}):  # three of the official Vega-Lite examples
+            spec = {"data": {"values": values}, "mark": "bar", "encoding": {"y": {"field": "data", "type": "quantitative", "bin": True}, "x": {"field": "data", "type": "nominal"}}}
+            self.assertIn("missing-chart-title", {f["code"] for f in cw.lint_vega_lite(spec)})
 
     def test_maps_in_a_series_share_classes(self):
         def shade(field, **scale):

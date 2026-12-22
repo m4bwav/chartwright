@@ -26,7 +26,7 @@ Commands
   targets                       list render targets
 """
 from __future__ import annotations
-import argparse, csv, datetime as dt, html, json, math, re, shutil, subprocess, sys
+import argparse, csv, datetime as dt, html, json, math, re, shutil, subprocess, sys, unicodedata
 from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
 
@@ -1497,12 +1497,22 @@ def _is_label(name, nums, words=_CODES) -> bool:
     return years or str(name).strip() == "#" or bool((said & words or any(t.endswith("code") for t in said)) and not said & {"count", "total", "sum"})
 
 
+def _date_key(v, day_first):
+    """A label that sorts by time: 9/1/2023 becomes 2023-09-01, anything else stays as it is."""
+    p = re.fullmatch(r"(\d+)/(\d+)/(\d+)", str(v).strip())
+    if not p:
+        return str(v)
+    a, b, y = map(int, p.groups())
+    return f"{y if y > 99 else y + (2000 if y < 70 else 1900):04d}-{b if day_first else a:02d}-{a if day_first else b:02d}"
+
+
 def _in_order(labels, ascending=False) -> bool:
     """True when labels carry an order of their own (dates, Q1, 18-24, low/high); sorts dates and numbers left to right."""
     if a_flag("keepOrder"):
         return True
     if ascending and all(_is_time(v) or _num(v) is not None for v in labels):
-        labels.sort(key=lambda v: (0, _num(v), "") if _num(v) is not None else (1, 0, str(v)))
+        day_first = any(re.match(r"\s*(1[3-9]|[23]\d)/", str(v)) for v in labels)  # 31/12/2023; else the month leads
+        labels.sort(key=lambda v: (0, _num(v), "") if _num(v) is not None else (1, 0, _date_key(v, day_first)))
     return all(_ORDERED_LABEL.match(str(v)) or _is_time(v) for v in labels)
 
 
@@ -1525,10 +1535,16 @@ def _table_grid(rows, x, ys, series, decimals):
     value, form, rates = {}, {}, set()
     for group in [heads] if series else [[h] for h in heads]:  # one measure, one format
         name = ys[0] if series else group[0]
-        nums = [_cell(v) for h in group for k in keys for v in raw.get((k, h), [])]
+        texts = [v for h in group for k in keys for v in raw.get((k, h), [])]
+        nums = [_cell(v) for v in texts]
         if not nums or None in nums or len({(c["unit"], c["cur"]) for c in nums}) > 1 or _is_label(name, nums):
             if series:
                 raise ValueError(f"'{name}' is not one kind of number in every row: a table with --series needs a numeric --y")
+            kinds = [c and (c["unit"], c["cur"]) for c in nums]
+            usual = max(dict.fromkeys(kinds), key=kinds.count) if kinds else None
+            odd = next((v for v, k in zip(texts, kinds) if k != usual), None)
+            if usual and odd is not None:
+                print(f"note: '{name}' is printed as text, because '{odd}' is not the same kind of number as the rest", file=sys.stderr)
             continue  # a column of words
         if nums[0]["unit"] == "%" or _name_tokens(name) & _RATE:
             rates |= set(group)
@@ -1585,6 +1601,10 @@ def _table_grid(rows, x, ys, series, decimals):
     return head, body, foot, right
 
 
+def _screen_width(s) -> int:
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
+
+
 # A header row repeats on every printed page by itself; a footer would too, so the total is taken out of that group.
 TABLE_CSS = """.cw-table{border-collapse:collapse;font-variant-numeric:tabular-nums lining-nums}
 .cw-table caption{text-align:left;font-weight:600;padding-bottom:.4em}
@@ -1618,8 +1638,11 @@ def build_table(target, rows, x, ys, series, title, decimals=None):
                          + ["</table>"] + ([f"<p>{html.escape(source)}</p>"] if source else [])) + "\n"
     if target == "terminal":
         every = [head] + body + ([foot] if foot else [])
-        wide = [max(len(r[i]) for r in every) for i in range(len(head))]
-        lines = ["  ".join(v.rjust(n) if a else v.ljust(n) for v, n, a in zip(r, wide, right)).rstrip() for r in every]
+        wide = [max(_screen_width(r[i]) for r in every) for i in range(len(head))]
+        def pad(v, n, to_right):
+            gap = " " * (n - _screen_width(v))
+            return gap + v if to_right else v + gap
+        lines = ["  ".join(map(pad, r, wide, right)).rstrip() for r in every]
         rule = "─" * (sum(wide) + 2 * (len(wide) - 1))
         lines.insert(1, rule)
         if foot:
@@ -1729,7 +1752,7 @@ def cmd_build(a):
     _FLAGS.clear()
     _FLAGS.update(a.flag or [])
     cols, rows = read_csv(a.data)
-    ys = [c.strip() for c in a.y.split(",")] if a.chart == "table" and a.y not in cols else [a.y]
+    ys = list(dict.fromkeys(c.strip() for c in a.y.split(",") if c.strip())) if a.chart == "table" and a.y not in cols else [a.y]
     for c in (a.x, *ys, a.series, a.y2):
         if c and c not in cols:
             print(f"column '{c}' not in {cols}")
@@ -2116,7 +2139,7 @@ def lint_vega_lite(spec: dict) -> list[dict]:
     m = spec.get("mark")
     mark = m.get("type") if isinstance(m, dict) else m
     enc = spec.get("encoding") or {}
-    values = (spec.get("data") or {}).get("values") or []
+    values = _inline_rows(spec)
     cfg = spec.get("config") or {}
     x, y, col = enc.get("x") or {}, enc.get("y") or {}, enc.get("color") or {}
     # lie factor (Tufte ch. 2, p. 57): bar or area lengths that do not start at zero
@@ -2244,8 +2267,14 @@ def _units(spec, parent_enc=None):
         yield from _units(spec["spec"], enc)
 
 
+def _inline_rows(spec) -> list:
+    """The rows written into a spec. Vega-Lite reads a bare 12 as {"data": 12}; CSV text and nested JSON are not looked into."""
+    v = (spec.get("data") or {}).get("values")
+    return [r if isinstance(r, dict) else {"data": r} for r in v] if isinstance(v, list) else []
+
+
 def _all_values(spec) -> list:
-    rows = list((spec.get("data") or {}).get("values") or [])
+    rows = _inline_rows(spec)
     for sub in (spec.get("layer") or []) + ([spec["spec"]] if isinstance(spec.get("spec"), dict) else []):
         if isinstance(sub, dict):
             rows += _all_values(sub)
@@ -2409,10 +2438,16 @@ def lint_round7(spec: dict) -> list[dict]:
     def own(s):
         return [c for c in ("x", "y") if ((s.get("resolve") or {}).get("scale") or {}).get(c) == "independent"]
 
+    def measures(s, c):  # a category scale per panel only leaves out empty slots; a number or time scale changes what a length means
+        e = (s.get("encoding") or {}).get(c) or {}
+        return e.get("type") in ("quantitative", "temporal") or bool(not e.get("type") and (e.get("aggregate") or e.get("bin"))) or any(
+            measures(k, c) for k in (*(s.get("layer") or []), s.get("spec")) if isinstance(k, dict))
+
     outer, inner, chan = spec.get("facet") or {}, spec.get("spec") or {}, spec.get("encoding") or {}
+    free = [c for c in own(spec) if measures(spec, c)]
     facets = [f for f in (outer, *(d.get(k) for d in (outer, chan) for k in ("facet", "row", "column"))) if isinstance(f, dict) and f.get("field")]
-    if facets and own(spec) and not re.search(r"\b(own|different|free|independent) (\w+ )?(scale|axis|axes)|(scales?|axes) (differ|var)", seen, re.I):
-        add("panel-scales", f"every panel has its own {' and '.join(own(spec))} scale, so equal heights mean different values: share it, or say so in the title (Few 2012 p. 260)")
+    if facets and free and not re.search(r"\b(own|different|free|independent) (\w+ )?(scale|axis|axes)|(scales?|axes) (differ|var)", seen, re.I):
+        add("panel-scales", f"every panel has its own {' and '.join(free)} scale, so the same length means different values from panel to panel: share it, or say so in the title (Few 2012 p. 260)")
     if inner and outer.get("columns"):
         add("facet-columns", "\"columns\" inside \"facet\" is ignored when the chart has its own \"spec\", so every panel lands in one row: put it beside \"facet\"")
     for f in facets:
