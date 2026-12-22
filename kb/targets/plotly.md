@@ -3,11 +3,12 @@ name: Web, interactive (Plotly)
 slug: plotly
 kind: web
 renders_in: [any web page via plotly.js, Jupyter and Dash via plotly.py, static PNG via kaleido 1.x (needs Chrome)]
-version_checked: "plotly.js 4.1.2 (2026-10-05), plotly.py 7.1.0 (2026-09-15), kaleido 1.5.0 (2026-10-06); versions re-checked 2026-10-14"
+version_checked: "plotly.js 4.3.1 (2026-11-28), plotly.py 7.2.0 (2026-11-24), kaleido 1.5.2 (2026-11-18); versions re-checked 2026-12-21"
 last_verified: 2026-09-17
 renderer: none
 tested:
   - Windows 2026-09-18: JSON built and page written; page not opened in a browser
+  - Windows 2026-12-21: bar and line pages on plotly.js 4.3.1 opened in headless Chrome, charts drawn
 sources: [https://plotly.com/javascript/, https://github.com/plotly/plotly.py/blob/main/CHANGELOG.md, https://github.com/plotly/Kaleido/releases]
 ---
 
@@ -45,10 +46,11 @@ Pick Plotly when the page needs hover, zoom, 3D, financial or statistical traces
 
 ## Render
 
-- Page: `cw.py build ... --target plotly --html --out chart.html` (loads plotly.js 4.1.2 from cdn.plot.ly).
+- Page: `cw.py build ... --target plotly --html --out chart.html` (loads plotly.js 4.3.1 from cdn.plot.ly).
 - From a saved figure JSON: `cw.py render --target plotly --in fig.json --out chart.html`.
 - Image: `python -c "import plotly.io as pio, json; pio.write_image(json.load(open('fig.json')), 'chart.png', scale=2)"` after `pip install plotly kaleido` and a Chrome install.
 
 ## Notes
 
+- 2026-12-21: the page moved from plotly.js 4.1.2 to 4.3.1, which carries two security fixes: `javascript:` links in MathJax text (4.2.0) and prototype pollution through plot API calls (4.3.0). Pages written earlier keep the old script tag; change it by hand where they are public (chartwright R-20261221-1).
 - 2026-09-17: created from the 2026-09-17 library research.

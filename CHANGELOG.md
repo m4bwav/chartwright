@@ -2,6 +2,11 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.7.2 (2026-12-21)
+
+- `cw.py build --target plotly --html` and `cw.py render --target plotly` load plotly.js 4.3.1 instead of 4.1.2, which lacked two security fixes (`javascript:` links in MathJax text, prototype pollution through plot API calls). Pages written earlier keep their old script tag.
+- Target pages for Plotly, Vega-Lite, Chart.js and Mermaid checked against the current releases. Details: `skills/chartwright/CHANGELOG.md` C-20261221-1.
+
 ## 1.7.1 (2026-12-20)
 
 - Chart gallery. `examples/gallery/` holds one example per chart type, 83 in all: `gallery.json` (the page groups, and for each chart the `cw.py build` arguments or a hand-written source, what the picture shows and the formula that turns the data into marks), sample CSVs, 8 hand-written Vega-Lite specs and 46 matplotlib scripts. `dev/build_gallery.py` checks the manifest against `kb/charts/`, draws the pictures with the commands the pages print, and writes the wiki's Gallery index and its 11 group pages. All the sample data is invented and each picture says so. Tests: `tests/test_gallery.py`.

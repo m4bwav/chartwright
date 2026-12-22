@@ -3,7 +3,7 @@
 Rendering tests skip when the renderer (vl_convert, matplotlib, mmdc/npx) is absent, so the
 suite passes on a bare machine and proves more where the tools exist.
 """
-import io, json, os, shutil, subprocess, sys, tempfile, unittest
+import io, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -255,6 +255,10 @@ class BuildTests(unittest.TestCase):
         text = html.read_text(encoding="utf-8")
         self.assertIn("new Chart(", text)
         self.assertIn('"type": "line"', text)
+        page = self.tmp / "p.html"
+        self.build("--chart", "bar", "--target", "plotly", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--html", "--out", str(page))
+        major, minor = re.search(r"plotly-([0-9]+)[.]([0-9]+)[.][0-9]+[.]min[.]js", page.read_text(encoding="utf-8")).groups()
+        self.assertGreaterEqual((int(major), int(minor)), (4, 3))  # 4.2 and 4.3 carry security fixes
 
     def test_matplotlib_script_is_valid_python(self):
         out = self.build("--chart", "bar", "--target", "matplotlib", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--png", str(self.tmp / "x.png"))

@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261221-1 · 2026-12-21 · Plotly pages load plotly.js 4.3.1; target versions current
+- because: R-20261221-1
+- files: scripts/cw.py (HTML_PLOTLY), tests/test_cw.py, kb/targets/plotly.md, kb/targets/vega-lite.md, kb/targets/chartjs.md, kb/targets/mermaid.md, RESEARCH.md
+- The pinned script tag predated two security fixes. The Vega, Chart.js and Mermaid pages got their current versions and what a hand-written page has to watch for.
+
 ### C-20261220-2 · 2026-12-20 · Chart gallery; three Vega-Lite recipes corrected; dot-plot slug in the builder
 - because: user request (a gallery page for every chart type, with pictures, notes, recipes and formulas)
 - files: examples/gallery/ (gallery.json, data/, src/), dev/build_gallery.py, tests/test_gallery.py, scripts/cw.py (build_vega_lite), tests/test_cw.py, kb/charts/sparkline.md, kb/charts/density.md, kb/charts/error-bars.md (Build: vega-lite; Notes)
