@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261222-1 · 2026-12-22 · Table builder, table lint with a fix, panels in order, one set of classes per map series
+- because: R-20261222-1
+- files: scripts/cw.py (build_table, lint_table, lint_markdown, lint_round7, lint_dashboard, both small-multiples builders), tests/test_cw.py (TableTests), kb/charts/table.md, kb/charts/small-multiples.md, kb/charts/choropleth.md, kb/targets/ (terminal, docx, xlsx, mermaid: What it can draw), kb/rules/selection.md (sections 1 and 5), references/build-and-verify.md (Build 2, Verify), SKILL.md (Step 3 to 5)
+- `cw.py build --chart table` and `cw.py lint FILE.md --fix` are new. Building the small multiples and looking at them showed that `columns` was in the wrong place, in the builder and in the page's recipe. The `lost-cells` check does not come from the book: it came out of running the lint on real files and rendering a sample with GitHub.
+
 ### C-20261221-1 · 2026-12-21 · Plotly pages load plotly.js 4.3.1; target versions current
 - because: R-20261221-1
 - files: scripts/cw.py (HTML_PLOTLY), tests/test_cw.py, kb/targets/plotly.md, kb/targets/vega-lite.md, kb/targets/chartjs.md, kb/targets/mermaid.md, RESEARCH.md

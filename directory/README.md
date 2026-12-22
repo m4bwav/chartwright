@@ -59,7 +59,9 @@ python scripts/cw.py build --chart grouped-bar --target vega-lite --data sales.c
 python scripts/cw.py build --chart line --target vega-lite --data prices.csv --x date --y price --source "Shop ledger, 2026" --highlight-latest --out chart.vl.json
 python scripts/cw.py build --chart line --target vega-lite --data prices.csv --x date --y price --forecast-from 2026-05-01 --out forecast.vl.json   # dashed from there
 python scripts/cw.py build --chart line --target vega-lite --data works.csv --x year --y works --log-y --partial-from 2026 --out works.vl.json      # log axis, unfinished last period dashed
+python scripts/cw.py build --chart table --target markdown --data plants.csv --x plant --y revenue,margin --flag total   # also html and terminal; --series makes a crosstab
 python scripts/cw.py lint chart.vl.json          # integrity checks on a Vega-Lite spec (--strict: exit 1 on a fail finding; several specs or --dashboard: cross-panel checks)
+python scripts/cw.py lint notes.md --fix         # tables of a Markdown file: right-align number columns, escape the pipes that make GitHub drop text
 python scripts/cw.py render --target vega-lite --in chart.vl.json --out chart.png
 python scripts/cw.py build --chart column --target pptx --data sales.csv --x region --y sales --out chart.py --png deck.pptx
 python scripts/cw.py render --target pptx --in chart.py --out deck.pptx      # editable PowerPoint chart

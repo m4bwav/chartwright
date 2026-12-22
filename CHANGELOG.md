@@ -2,6 +2,14 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.8.0 (2026-12-22)
+
+- Tables. `cw.py build --chart table` writes a Markdown, HTML or terminal table from a CSV: one column per measure (`--y A,B,C`) or a crosstab (`--y cost --series year`). Numbers stand right with one count of decimals and thousands separators, a repeated unit moves into the header, codes and years stay text, rows and columns are ranked by value unless their labels have an order. `--flag total` adds sums, but never of rates or averages. Until now the knowledge base sent readers of exact values to a table and the builder refused to make one. Rules: Few 2012, *Show Me the Numbers*, chapter 8.
+- `cw.py lint notes.md` checks the tables of a Markdown file: number columns that are not right-aligned, mixed decimals, mixed units, and rows whose last cells GitHub drops because a pipe inside backticks still ends a cell. `--fix` right-aligns the number columns and escapes those pipes; every other byte stays. On about 3,000 tables from working repositories, 67% of the 950 number columns were not right-aligned, and 42 tables had lost text in 67 rows, 53 of which the fix restores.
+- Small multiples: panels are ranked by value instead of A to Z, and they wrap after three. `columns` stood inside `facet`, where Vega-Lite ignores it, so six panels came out in one long row; the recipe on the page had the same fault. New warnings `panel-scales`, `panel-order` and `facet-columns`. A faceted chart whose panels have their own scales is no longer reported as a dual axis.
+- Maps and heatmaps in a series: new warning `colour-scale-drift` when several charts colour one measure on different scales, and recipes for one shared set of classes. On 2,703 census tracts with classes per map, a rise of 5.5% looked like no change (Rey, Arribas-Bel and Wolf 2023).
+- `--target markdown` is another name for `mermaid`. Titles in `--html` pages are escaped. The table page has Word and Excel recipes whose header row repeats on every page; it used to call both a picture.
+
 ## 1.7.3 (2026-12-21)
 
 - `cw.py` pins the Mermaid CLI that `npx` runs to 12.2.0 (was 12.0.0), which fixes a directory-permission problem. Checked with a real render to SVG.

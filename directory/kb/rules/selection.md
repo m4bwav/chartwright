@@ -20,7 +20,7 @@ Write the headline the reader should take away. Its verb picks the family (Finan
 | X contains Y contains Z | hierarchy | treemap | depth matters more than size: sunburst or icicle; structure only: tree |
 | X is connected to Y | relationship | node-link network | dense graphs: adjacency matrix; hierarchy plus links: edge bundling |
 | The number is N | single-value | stat tile (value, delta, sparkline) | progress to a limit: bullet chart or meter; never a gauge for a serious audience |
-| Readers need exact values, or look up one known item | table | sorted table with inline bars or heat colouring | never force a chart on a lookup task (Munzner 2014 ch. 3); about 20 numbers or fewer with no trend or shape question also reads better as a table (Tufte 2001 ch. 1) |
+| Readers need exact values, or look up one known item | table | sorted table with inline bars or heat colouring | never force a chart on a lookup task (Munzner 2014 ch. 3); about 20 numbers or fewer with no trend or shape question also reads better as a table (Tufte 2001 ch. 1); `cw.py build --chart table`, layout rules in `kb/charts/table.md` |
 
 ## 2. Prefer the encoding the eye reads best
 
@@ -56,7 +56,9 @@ Expressiveness (Munzner 2014 ch. 5): ordered data goes on magnitude channels (po
 
 ## 5. Small multiples vs overlay
 
-Overlay when the comparison is between series at the same x and there are few series. Small multiples when comparing shapes across many categories or when lines cross a lot; share axes, order panels by a meaning (size, region, rank), and repeat a reference line (overall mean) in every panel because cross-panel value comparison is slow.
+Overlay when the comparison is between series at the same x and there are few series. Small multiples when comparing shapes across many categories or when lines cross a lot; share axes, order panels by a meaning (size, region, rank), and repeat a reference line (overall mean) in every panel because cross-panel value comparison is slow. Every panel shows the same categories in the same order, also where one has no value. Panels side by side compare heights, stacked panels compare dates (Few 2012 pp. 260-263).
+
+Maps, heatmaps or other colour scales of one measure that readers compare (years, scenarios) share one set of classes cut on all the values together. With classes per picture a rise everywhere looks like no change (Rey, Arribas-Bel and Wolf 2023 pp. 128-129; measured in `kb/charts/choropleth.md`; lint `colour-scale-drift`).
 
 ## 6. Annotate
 

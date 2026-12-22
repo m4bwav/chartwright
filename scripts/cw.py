@@ -19,12 +19,15 @@ Commands
   new-chart SLUG --name N --family F [--shapes ...]
   new-target SLUG --name N --kind K
   note SLUG "text"              append a dated note to the chart (or target) file
+                                --chart table: --target markdown|html|terminal, --y one or more columns, --flag total keepOrder
   lint SPEC.json                integrity checks on a Vega-Lite spec (--strict: exit 1 on a fail finding)
+  lint NOTES.md [--fix]         the number columns of every Markdown table; --fix right-aligns them
   doctor                        which renderers are available on this machine
   targets                       list render targets
 """
 from __future__ import annotations
-import argparse, csv, datetime as dt, json, re, shutil, subprocess, sys
+import argparse, csv, datetime as dt, html, json, math, re, shutil, subprocess, sys
+from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
 
 # npx runs exactly this version when mmdc is not installed (an unpinned launcher would run whatever npm serves that day).
@@ -730,10 +733,15 @@ def _vl_composed(chart, rows, x, y, series, base):
         if xk == "temporal":
             xe["scale"] = {"type": "utc"}
         base.pop("width"); base.pop("height")
-        base["facet"] = {"field": series, "type": "nominal", "columns": 3, "title": None}
+        base["facet"], base["columns"] = {"field": series, "type": "nominal", "title": None}, 3
+        by_value = {"field": y, "op": "mean", "order": "descending"}
+        if not all(_ORDERED_LABEL.match(str(r[series])) or _is_time(r[series]) for r in rows):
+            base["facet"]["sort"] = by_value  # Vega-Lite's own default is alphabetical (Few 2012 p. 264-266)
         if xk == "nominal" and all(_ORDERED_LABEL.match(str(r[x])) for r in rows):
             xe["type"] = "ordinal"  # Q1, 18-24, Jan: ordered labels may be joined by a line
         cats = xe["type"] == "nominal"  # unordered categories get bars, never a joining line (Knaflic et al. 2024 ch. 2)
+        if cats:
+            xe["sort"] = by_value
         base["spec"] = {"mark": "bar" if cats else {"type": "line", "point": len(rows) <= 60}, "width": 180, "height": 120,
                         "encoding": {"x": xe, "y": q if cats else {**q, "scale": {"zero": False}}}}
     return base
@@ -1070,7 +1078,7 @@ def build_terminal(chart, rows, x, y, series, title):
         for k, v in pts:
             out.append(f"{str(k):<{width}}  {BLOCKS[-1] * int(round(v / hi * 30)):<30} {v:g}")
         return "\n".join(out) + "\n"
-    raise ValueError(f"terminal has no recipe for '{chart}' (line, sparkline, bar, column); use a table")
+    raise ValueError(f"terminal has no recipe for '{chart}' (line, sparkline, bar, column, table)")
 
 
 def build_echarts(chart, rows, x, y, series, title):
@@ -1336,6 +1344,10 @@ def build_observable_plot(chart, rows, x, y, series, title):
         opts["range-band"] = 'Plot.areaY(data, {x: "x", y1: "y", y2: "y2", fillOpacity: 0.3}), Plot.lineY(data, {x: "x", y: "y"}), Plot.lineY(data, {x: "x", y: "y2"})'
         opts["timeline"] = 'Plot.barX(data, {y: "x", x1: "y", x2: "y2"})'
         opts["dumbbell"] = 'Plot.link(data, {x1: "y", x2: "y2", y: "x"}), Plot.dot(data, {x: "y", y: "x", fill: "#2a78d6"}), Plot.dot(data, {x: "y2", y: "x", fill: "#e34948"})'
+    if chart == "small-multiples" and series:  # panels and unordered bars by value, not A to Z (Few 2012 p. 264-266)
+        ranked = [f'{c}: "-y"' for c, k in (("fx", "s"), ("x", "x")) if not all(_ORDERED_LABEL.match(str(d[k]).replace("__DATE__", "")) for d in data)]
+        if ranked:
+            opts[chart] = opts[chart].replace("})", f", sort: {{{', '.join(ranked)}, reduce: \"mean\"}}}})")
     mark = opts.get(chart)
     if not mark:
         raise ValueError(f"observable-plot has no recipe for '{chart}' (cw.py show {chart} --section build; range-band, timeline and dumbbell need --y2)")
@@ -1431,7 +1443,277 @@ HTML_CHARTJS = """<!doctype html><html><head><meta charset="utf-8"><title>{title
 <body><div style="max-width:900px"><canvas id="chart" role="img" aria-label="{title}"></canvas></div>
 <script>new Chart(document.getElementById('chart'), {spec});</script></body></html>
 """
-HTML_WRAPPERS = {"vega-lite": HTML_VL, "plotly": HTML_PLOTLY, "chartjs": HTML_CHARTJS, "echarts": HTML_ECHARTS, "observable-plot": HTML_PLOT}
+HTML_TABLE = """<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{title}</title>
+<body style="font:16px/1.4 system-ui,sans-serif;margin:2em">
+{spec}
+</body></html>
+"""
+HTML_WRAPPERS = {"vega-lite": HTML_VL, "plotly": HTML_PLOTLY, "chartjs": HTML_CHARTJS, "echarts": HTML_ECHARTS, "observable-plot": HTML_PLOT, "html": HTML_TABLE}
+
+
+# ---------------------------------------------------------------- tables
+# Few 2012 ch. 8: numbers to the right with one count of decimals, words to the left, order by value, light rules only.
+_NO_VALUE = {"", "-", "–", "—", "n/a", "na", "nan", "none", "null", "?", "tbd", "...", "…"}
+_NUM_CELL = re.compile(r"[~≈<>≤≥±]*\s*(?P<sign>[-−–+]?)\s*(?P<cur>US\$|[$€£¥])?\s*(?P<int>\d{1,3}(?:,\d{3})+|\d+)?(?P<dec>\.\d+)?"
+                       r"(?:[eE](?P<exp>[-+]?\d{1,3}))?\s*(?P<unit>%|[×°][CF]?|[^\W\d_]{0,12}(?:/[^\W\d_]{1,8})?)")
+# Numbers that name a thing: codes always, positions only when nobody asked for them as a value.
+_CODES = {"id", "year", "zip", "code", "key", "phone", "isbn", "pid", "arxiv", "fips", "geoid", "apn", "tract"}
+_POSITIONS = {"no", "nr", "issue", "pr", "line", "lines", "step", "rank", "port", "version", "page", "pages", "chapter", "ch", "phase", "week", "day",
+              "date", "seed", "level", "run", "round", "tier", "index", "priority", "order", "row", "col", "case", "session", "frame", "shot", "part",
+              "scene", "take", "batch", "status", "exit"}
+_UNIT_FAMILIES = [set(f.split()) for f in ("k K M B bn T thousand million billion", "B KB kB MB GB TB KiB MiB GiB TiB",
+                                           "ns us µs ms s sec min m h hr d", "mm cm m km in ft mi", "mg g kg t")]
+
+
+def _no_value(v) -> bool:
+    return str(v or "").strip().lower() in _NO_VALUE
+
+
+def _cell(v):
+    """A table cell as {v, dec, unit, cur}, or None when it is not one number. Markdown emphasis and links are looked through;
+    a number in backticks is code (a default, a flag), not a measurement."""
+    t = str(v or "")
+    if len(t) > 400:
+        return None
+    t = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", t)
+    t = html.unescape(re.sub(r"\[\^[^\]]*\]|</?[a-zA-Z][^>]*>|\*\*", "", t)).strip().rstrip("*†‡")
+    neg = re.fullmatch(r"\((.*)\)", t)
+    m = _NUM_CELL.fullmatch(neg[1] if neg else t)
+    if not m or not (m["int"] or m["dec"]) or re.match(r"0\d", m["int"] or ""):
+        return None
+    exp = int(m["exp"] or 0)
+    x = float((m["int"] or "0").replace(",", "") + (m["dec"] or "") + f"e{exp}")
+    if x == math.inf:
+        return None
+    return {"v": -x if neg or m["sign"] in ("-", "−", "–") else x, "dec": max(0, len(m["dec"] or ".") - 1 - exp), "unit": m["unit"], "cur": m["cur"] or ""}
+
+
+def _is_label(name, nums, words=_CODES) -> bool:
+    years = all(1800 <= c["v"] <= 2100 and not (c["dec"] or c["unit"] or c["cur"]) for c in nums)
+    return years or str(name).strip() == "#" or bool(_name_tokens(name) & words and not _name_tokens(name) & {"count", "total", "sum"})
+
+
+def _in_order(labels, ascending=False) -> bool:
+    """True when labels carry an order of their own (dates, Q1, 18-24, low/high); sorts dates and numbers left to right."""
+    if a_flag("keepOrder"):
+        return True
+    if ascending and all(_is_time(v) or _num(v) is not None for v in labels):
+        labels.sort(key=lambda v: (0, _num(v), "") if _num(v) is not None else (1, 0, str(v)))
+    return all(_ORDERED_LABEL.match(str(v)) or _is_time(v) for v in labels)
+
+
+def _table_grid(rows, x, ys, series, decimals):
+    """The table as text: header, rows, total row or None, and which columns hold numbers. One row per x; the columns are
+    the --y fields, or one measure spread over the values of --series."""
+    if series and len(ys) > 1:
+        raise ValueError("a table with --series spreads one measure: give one --y")
+    keys = list(dict.fromkeys(r.get(x) or "" for r in rows))
+    heads = list(dict.fromkeys(r.get(series) or "" for r in rows)) if series else list(ys)
+    raw = {}
+    for r in rows:
+        for y in ys:
+            if not _no_value(r.get(y)):
+                raw.setdefault((r.get(x) or "", (r.get(series) or "") if series else y), []).append(r[y])
+    shared = any(len(v) > 1 for v in raw.values())
+    if shared and _AGG == "none":
+        raise ValueError("several rows share one cell of the table: combine them (--agg sum or mean) or spread them with --series")
+    averaged = shared and _AGG == "mean"
+    value, form, rates = {}, {}, set()
+    for group in [heads] if series else [[h] for h in heads]:  # one measure, one format
+        name = ys[0] if series else group[0]
+        nums = [_cell(v) for h in group for k in keys for v in raw.get((k, h), [])]
+        if not nums or None in nums or len({(c["unit"], c["cur"]) for c in nums}) > 1 or _is_label(name, nums):
+            if series:
+                raise ValueError(f"'{name}' is not one kind of number in every row: a table with --series needs a numeric --y")
+            continue  # a column of words
+        if nums[0]["unit"] == "%" or _name_tokens(name) & _RATE:
+            rates |= set(group)
+            if _AGG == "sum" and any(len(raw.get((k, h), [])) > 1 for k in keys for h in group):
+                raise ValueError(f"several rows share one cell and '{name}' is a rate, which does not add up: --agg mean, or spread the rows with --series")
+        most = max(c["dec"] for c in nums) + averaged  # a mean carries one decimal more than its data
+        low = min((abs(c["v"]) for c in nums if c["v"]), default=1)
+        d = most if most <= 3 else min(most, max(3, 2 - math.floor(math.log10(low))))  # long tails: the smallest keeps 3 digits
+        d = d if decimals is None else decimals
+        if d < most:
+            print(f"note: '{name}' rounded from {most} to {d} decimals (--decimals {most} keeps them)", file=sys.stderr)
+        for h in group:
+            form[h] = (d, nums[0]["unit"], nums[0]["cur"])
+            for k in keys:
+                n = [_cell(v)["v"] for v in raw.get((k, h), [])]
+                value[k, h] = sum(n) / (len(n) if _AGG == "mean" else 1) if n else None
+
+    if shared:
+        print(f"note: several rows per cell, combined by {_AGG}", file=sys.stderr)
+
+    def total(ks, hs, mean=False):
+        n = [value[k, h] for k in ks for h in hs if value.get((k, h)) is not None]
+        return sum(n) / (len(n) if mean else 1) if n else None
+
+    def size(ks, hs):  # what ranks a row or column: a rate with a gap is not smaller for it
+        return total(ks, hs, averaged or hs[0] in rates)
+
+    def show(v, h):
+        if v is None:
+            return "–"
+        d, unit, cur = form[h]
+        q = Decimal(repr(v)).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP, Context(prec=400))  # 0.5 goes up, as in a spreadsheet
+        return ("-" if q < 0 else "") + cur + f"{q.copy_abs():,f}" + ("%" if unit == "%" else "")
+
+    if series and not _in_order(heads, ascending=True):
+        heads.sort(key=lambda h: -(size(keys, [h]) or 0))
+    rank = heads if series else [h for h in heads if h in form][:1]
+    if not _in_order(keys, ascending=bool(series)) and rank:
+        keys.sort(key=lambda k: (size([k], rank) is None, -(size([k], rank) or 0)))
+    unit = {h: f[1] for h, f in form.items() if f[1] not in ("", "%") and f[1].lower() not in re.split(r"[^a-z/°µ]+", str(h).lower())}
+    head = [x] + [f"{h} ({unit[h]})" if h in unit else h for h in heads]
+    body = [[k] + [show(value[k, h], h) if h in form else "; ".join(dict.fromkeys(raw.get((k, h), []))) for h in heads] for k in keys]
+    right, foot = [False] + [h in form for h in heads], None
+    if a_flag("total"):
+        adds = [] if averaged else [h for h in heads if h in form and h not in rates]
+        for h in [ys[0]] if series and not adds else [h for h in heads if h in form and h not in adds]:
+            print(f"note: no total for '{h}': {'averages do' if averaged else 'a rate or share does'} not add up", file=sys.stderr)
+        if adds:
+            foot = ["Total"] + [show(total(keys, [h]), h) if h in adds else "" for h in heads]
+        if series and adds:
+            for k, line in zip(keys, body):
+                line.append(show(total([k], adds), adds[0]))
+            head, foot, right = head + ["Total"], foot + [show(total(keys, adds), adds[0])], right + [True]
+    return head, body, foot, right
+
+
+# A header row repeats on every printed page by itself; a footer would too, so the total is taken out of that group.
+TABLE_CSS = """.cw-table{border-collapse:collapse;font-variant-numeric:tabular-nums lining-nums}
+.cw-table caption{text-align:left;font-weight:600;padding-bottom:.4em}
+.cw-table th,.cw-table td{padding:.25em .8em;text-align:left;font-weight:400}
+.cw-table .n{text-align:right}
+.cw-table thead th{border-bottom:1px solid #8888;font-weight:600}
+.cw-table tfoot th,.cw-table tfoot td{border-top:1px solid #8888;font-weight:600}
+.cw-table tfoot{display:table-row-group}
+"""
+
+
+def build_table(target, rows, x, ys, series, title, decimals=None):
+    """Rows and series columns without an order of their own are ranked by value (--flag keepOrder leaves the file's order);
+    --flag total adds sums, never of rates."""
+    if target not in ("mermaid", "html", "terminal"):
+        raise ValueError(f"table builds for markdown, html and terminal, not '{target}' (cw.py show table --section build)")
+    head, body, foot, right = _table_grid(rows, x, ys, series, decimals)
+    source = "Source: " + re.sub(r"^source: *", "", _SOURCE, flags=re.I) if _SOURCE else ""
+    if target == "html":
+        def row(cells, header=False):
+            out = ""
+            for i, (v, r) in enumerate(zip(cells, right)):
+                tag = "th" if header or i == 0 else "td"
+                scope = ' scope="col"' if header else ' scope="row"' if i == 0 else ""
+                num = ' class="n"' if r else ""
+                out += f"<{tag}{scope}{num}>{html.escape(str(v))}</{tag}>"
+            return f"<tr>{out}</tr>"
+        css = TABLE_CSS + (".cw-table tbody tr:nth-child(even){background:#8881}\n" if len(head) > 7 else "")  # wide rows need a guide
+        return "\n".join([f"<style>\n{css}</style>", '<table class="cw-table">'] + ([f"<caption>{html.escape(title)}</caption>"] if title else [])
+                         + [f"<thead>{row(head, True)}</thead>", "<tbody>", *map(row, body), "</tbody>"] + ([f"<tfoot>{row(foot)}</tfoot>"] if foot else [])
+                         + ["</table>"] + ([f"<p>{html.escape(source)}</p>"] if source else [])) + "\n"
+    if target == "terminal":
+        every = [head] + body + ([foot] if foot else [])
+        wide = [max(len(r[i]) for r in every) for i in range(len(head))]
+        lines = ["  ".join(v.rjust(n) if a else v.ljust(n) for v, n, a in zip(r, wide, right)).rstrip() for r in every]
+        rule = "─" * (sum(wide) + 2 * (len(wide) - 1))
+        lines.insert(1, rule)
+        if foot:
+            lines.insert(-1, rule)
+        return "\n".join(([title, ""] if title else []) + lines + (["", source] if source else [])) + "\n"
+    if foot:
+        body = body + [[f"**{v}**" if v else "" for v in foot]]
+    def safe(v):  # a pipe would end the cell and <tag> would vanish; <br> may stay
+        return re.sub(r"<(?!br\s*/?>)", "&lt;", re.sub(r"(\\*)\|", r"\1\1\\|", re.sub(r"\s*\n\s*", " ", v)))
+
+    lines = ["| " + " | ".join(map(safe, r)) + " |" for r in [head] + body]
+    lines.insert(1, "|" + "|".join("---:" if a else "---" for a in right) + "|")
+    return "\n".join(([f"**{title}**", ""] if title else []) + lines + (["", source] if source else [])) + "\n"
+
+
+def _md_cells(line) -> list[str]:
+    """The cells as GitHub cuts them: at every pipe with no backslash right before it, inside backticks too (GFM 4.10)."""
+    line = line.strip()
+    cells = [c.strip() for c in re.split(r"(?<!\\)\|", line[line.startswith("|"):])]
+    return cells if cells[-1] else cells[:-1]
+
+
+def md_tables(lines):
+    """Tables of a Markdown file, code samples left out: (index of the header line, header, alignment cells, rows)."""
+    lines = [re.sub(r"^\s*(?:> ?)+", "", ln) for ln in lines]  # a quoted table is a table
+    i, fence = 0, ""
+    while i + 1 < len(lines):
+        m = re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", lines[i])
+        if m:
+            fence = "" if fence and m[1].startswith(fence) else fence or m[1]
+        elif not fence and "|" in lines[i] and "-|" in lines[i + 1].replace(" ", "").replace(":", "") + "|" and re.fullmatch(r"\|?(\s*:?-+:?\s*\|)*(\s*:?-+:?)?", lines[i + 1].strip()):
+            head, sep = _md_cells(lines[i]), _md_cells(lines[i + 1])
+            pad = len(lines[i]) - len(lines[i].lstrip())
+            outer = next((ln for ln in reversed(lines[:i]) if ln.strip() and len(ln) - len(ln.lstrip()) < pad), "") if pad > 3 else "-"
+            if len(head) == len(sep) and re.match(r"\s*([-*+]|\d+[.)])", outer):  # four spaces outside a list are a code block
+                j = i + 2
+                while j < len(lines) and "|" in lines[j]:
+                    j += 1
+                yield i, head, sep, [_md_cells(ln) for ln in lines[i + 2:j]]
+                i = j
+                continue
+        i += 1
+
+
+def lint_table(head, sep, rows) -> list[tuple]:
+    """(column, code, message) for each fault. A number column holds at least 3 numbers, in 4 of 5 filled cells."""
+    out = []
+    for c, (name, align) in enumerate(zip(head, sep)):
+        cells = [(r[c], _cell(r[c])) for r in rows if c < len(r) and not _no_value(r[c])]
+        nums = [(t, n) for t, n in cells if n]
+        v = [n["v"] for _, n in nums]
+        counting = c == 0 and all(b - a == 1 for a, b in zip(v, v[1:]))  # 1, 2, 3 down the first column
+        if len(nums) < 3 or len(nums) < 0.8 * len(cells) or counting or _is_label(name, [n for _, n in nums], _CODES | _POSITIONS):
+            continue
+        if not re.fullmatch(r"-+:", align):
+            out.append((c, "number-left", f"the numbers of '{name}' are not right-aligned, so their digits do not line up: '---:' in the alignment row, or cw.py lint --fix (Few 2012 p. 171)"))
+        nums = [(t, n) for t, n in nums if n["v"]]
+        for t, n in nums if len(nums) > 2 else []:  # 546, 37.3, 6.26 is a system (equal digits); a smaller number with fewer decimals is not
+            longer = [s for s, m in nums if (m["unit"], m["cur"]) == (n["unit"], n["cur"]) and m["dec"] > n["dec"] and abs(m["v"]) >= abs(n["v"])]
+            if longer:
+                out.append((c, "mixed-decimals", f"'{t}' and '{longer[0]}' in '{name}': give every number the same decimals, zeros included (Few 2012 p. 171)"))
+                break
+        units = {n["unit"] for _, n in nums}
+        bare = any(not n["unit"] and abs(n["v"]) >= 10 for _, n in nums)
+        if len(units) > 1 and any(units <= f for f in _UNIT_FAMILIES + ([_UNIT_FAMILIES[0] | {""}] if bare else [])):
+            other = next(t for t, n in nums if n["unit"] != nums[0][1]["unit"])
+            out.append((c, "mixed-units", f"'{nums[0][0]}' and '{other}' in '{name}': the eye compares digits, not suffixes; use one unit and name it in the header"))
+    return out
+
+
+def lint_markdown(path, fix=False) -> tuple[list[dict], list[str]]:
+    """Findings for every table of a file, and what fix changed: the alignment row, and pipes inside backticks where they
+    push text off the end of a row. Every other byte stays."""
+    lines = Path(path).read_bytes().decode("utf-8").splitlines(keepends=True)
+    out, fixed = [], {"number columns right-aligned": 0, "rows repaired": 0}
+    for i, head, sep, rows in md_tables(lines):
+        for j, row in enumerate(rows, i + 2):
+            if any(row[len(head):]):
+                whole = re.sub(r"`[^`]*`", lambda m: re.sub(r"(?<!\\)\|", r"\\|", m[0]), lines[j])
+                if fix and len(_md_cells(whole)) == len(head):
+                    lines[j], rows[j - i - 2] = whole, _md_cells(whole)
+                    fixed["rows repaired"] += 1
+                else:
+                    out.append({"level": "fail", "code": "lost-cells", "line": j + 1, "message": f"{len(row)} cells for {len(head)} columns, so GitHub drops '{' | '.join(row[len(head):])[:60]}': "
+                                "write a pipe inside a cell as \\|, in backticks too (cw.py lint --fix does those)"})
+        found = lint_table(head, sep, rows)
+        if fix:
+            left = {c for c, code, _ in found if code == "number-left"}
+            col = iter(range(len(sep)))
+            lines[i + 1] = re.sub(r":?-+:?", lambda m: "-" * max(1, len(m[0]) - 1) + ":" if next(col) in left else m[0], lines[i + 1])
+            found = [f for f in found if f[1] != "number-left"]
+            fixed["number columns right-aligned"] += len(left)
+        out += [{"level": "warn", "code": code, "message": msg, "line": i + 1 + (code == "number-left")} for _, code, msg in found]
+    if any(fixed.values()):
+        Path(path).write_bytes("".join(lines).encode("utf-8"))
+    return out, [f"{what}: {n}" for what, n in fixed.items() if n]
 
 
 def cmd_build(a):
@@ -1440,17 +1722,20 @@ def cmd_build(a):
     _PARTIAL_FROM, _LOG_Y = a.partial_from, a.log_y
     _Y2 = a.y2
     _SOURCE, _FORECAST_FROM, _HIGHLIGHT = a.source, a.forecast_from, a.highlight_latest
-    if (a.source or a.forecast_from or a.highlight_latest) and a.target not in ("vega-lite", "docx"):
+    if (a.source or a.forecast_from or a.highlight_latest) and a.target not in ("vega-lite", "docx") and a.chart != "table":
         print("note: --source, --forecast-from and --highlight-latest apply to vega-lite and docx; add them by hand for other targets")
     _FLAGS.clear()
     _FLAGS.update(a.flag or [])
     cols, rows = read_csv(a.data)
-    for c in (a.x, a.y, a.series, a.y2):
+    ys = [c.strip() for c in a.y.split(",")] if a.chart == "table" and a.y not in cols else [a.y]
+    for c in (a.x, *ys, a.series, a.y2):
         if c and c not in cols:
             print(f"column '{c}' not in {cols}")
             return 1
     t = a.target
-    if t == "mermaid":
+    if a.chart == "table":
+        text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)
+    elif t == "mermaid":
         text = build_mermaid(a.chart, rows, a.x, a.y, a.series, a.title)
     elif t == "vega-lite":
         text = build_vega_lite(a.chart, rows, a.x, a.y, a.series, a.title, a.data)
@@ -1489,9 +1774,9 @@ def cmd_build(a):
     if a.html:
         tpl = HTML_WRAPPERS.get(t)
         if not tpl:
-            print("--html applies to vega-lite, plotly, chartjs, echarts, observable-plot")
+            print("--html applies to vega-lite, plotly, chartjs, echarts, observable-plot and html tables")
             return 1
-        text = tpl.format(title=a.title or f"{a.y} by {a.x}", spec=text.strip())
+        text = tpl.format(title=html.escape(a.title or f"{a.y} by {a.x}"), spec=text.strip())
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
         print(f"wrote {a.out} ({len(text)} chars)")
@@ -1906,7 +2191,7 @@ def lint_vega_lite(spec: dict) -> list[dict]:
     # small data (Tufte ch. 1, p. 56)
     nq = sum(1 for r in values for v in r.values() if _num(v) is not None)
     if values and nq <= 20 and not any(u[0] in ("line", "area") for u in _units(spec)):
-        add("warn", "small-data", f"{nq} numbers: a sorted table may read better unless the question is a trend or shape (reader-set threshold)")
+        add("warn", "small-data", f"{nq} numbers: a sorted table may read better (cw.py build --chart table) unless the question is a trend or shape (reader-set threshold)")
     # compared with what (Tufte ch. 2, pp. 74-75)
     if mark == "line" and not col.get("field") and 0 < len(values) < 5:
         add("warn", "no-comparison", f"one series of {len(values)} points: add an earlier period, a peer, a target or a note")
@@ -2119,7 +2404,20 @@ def lint_round7(spec: dict) -> list[dict]:
     bg = _hex_rgb(cfg.get("background") or "#ffffff") or (1, 1, 1)
     if any(k in spec for k in ("mark", "layer")) and not spec.get("title"):
         add("missing-chart-title", "no chart title: give every chart a title that states its point (Knaflic 2015 ch. 5)")
-    if ((spec.get("resolve") or {}).get("scale") or {}).get("y") == "independent":
+    def own(s):
+        return [c for c in ("x", "y") if ((s.get("resolve") or {}).get("scale") or {}).get(c) == "independent"]
+
+    outer, inner, chan = spec.get("facet") or {}, spec.get("spec") or {}, spec.get("encoding") or {}
+    facets = [f for f in (outer, *(d.get(k) for d in (outer, chan) for k in ("facet", "row", "column"))) if isinstance(f, dict) and f.get("field")]
+    if facets and own(spec) and not re.search(r"\b(own|different|free|independent) (\w+ )?(scale|axis|axes)|(scales?|axes) (differ|var)", seen, re.I):
+        add("panel-scales", f"every panel has its own {' and '.join(own(spec))} scale, so equal heights mean different values: share it, or say so in the title (Few 2012 p. 260)")
+    if inner and outer.get("columns"):
+        add("facet-columns", "\"columns\" inside \"facet\" is ignored when the chart has its own \"spec\", so every panel lands in one row: put it beside \"facet\"")
+    for f in facets:
+        names = {str(r.get(f["field"], "")) for r in rows}
+        if f.get("type") == "nominal" and "sort" not in f and len(names) > 5 and not all(_ORDERED_LABEL.match(v) or _is_time(v) for v in names):
+            add("panel-order", f"{len(names)} panels of '{f['field']}' in default (alphabetical) order: sort them by the value the message is about (Few 2012 p. 264-266; the 5-panel threshold is chartwright's)")
+    if any("layer" in s and "y" in own(s) for s in (spec, inner)):
         add("secondary-axis", "two y scales in one panel: where the lines cross is set by the scales, not the data (Cairo 2019 ch. 2); use two aligned panels or index both to 100 (Few 2006 p. 117 allows a bar plus line combo; chartwright keeps the ban)")
     for mark, mdict, enc in _units(spec):
         x, y, col = enc.get("x") or {}, enc.get("y") or {}, enc.get("color") or {}
@@ -2183,12 +2481,15 @@ def _panels(spec):
 
 def lint_dashboard(specs: list) -> list[dict]:
     """Checks across a dashboard's panels or a document's charts (Few 2006 pp. 51, 142; Knaflic 2015 ch. 4)."""
-    out, by_value, by_colour, marks = [], {}, {}, {}
+    out, by_value, by_colour, marks, ramps = [], {}, {}, {}, {}
     for name, spec in specs:
         for i, p in enumerate(_panels(spec)):
             where = f"{name}#{i}"
             for mark, _, enc in _units(p):
-                sc = (enc.get("color") or {}).get("scale") or {}
+                col = enc.get("color") or {}
+                sc = col.get("scale") or {}
+                if col.get("type") == "quantitative" and col.get("field"):  # one spec shares its colour scale; two files never do
+                    ramps.setdefault(col["field"], {}).setdefault(name, json.dumps(sc.get("domain")))
                 dom, rng = sc.get("domain"), sc.get("range")
                 if isinstance(dom, list) and isinstance(rng, list):
                     for v, c in zip(dom, rng):
@@ -2197,6 +2498,9 @@ def lint_dashboard(specs: list) -> list[dict]:
                 shape = tuple(sorted((k, e.get("field"), e.get("type")) for k, e in enc.items() if k in ("x", "y") and isinstance(e, dict)))
                 if mark != "text":
                     marks.setdefault(shape, {}).setdefault(mark, where)
+    for f, doms in ramps.items():
+        if len(doms) > 1 and (len(set(doms.values())) > 1 or "null" in doms.values()):
+            out.append({"level": "warn", "code": "colour-scale-drift", "message": f"'{f}' is coloured in {len(doms)} separate charts and each picks its own range or classes, so one shade means different values: set one \"domain\" in all of them, cut on the values of all charts together (Rey, Arribas-Bel and Wolf 2023 p. 128-129)"})
     for v, cols in by_value.items():
         if len(cols) > 1:
             out.append({"level": "warn", "code": "colour-drift", "message": f"'{v}' is drawn in {', '.join(cols)} across panels ({', '.join(cols.values())}): one category, one colour everywhere (Knaflic 2015 ch. 4)"})
@@ -2210,15 +2514,24 @@ def lint_dashboard(specs: list) -> list[dict]:
 
 
 def cmd_lint(a):
-    specs = []
+    specs, found = [], []
     for path in a.spec:
+        if Path(path).suffix.lower() in (".md", ".markdown"):
+            try:
+                hits, done = lint_markdown(path, a.fix)
+            except (OSError, UnicodeDecodeError) as e:
+                print(f"cannot read {path}: {e}")
+                return 2
+            found += [dict(f, spec=f"{path}:{f.pop('line')}") for f in hits]
+            if done and not a.json:
+                print(f"{path}: {', '.join(done)}")
+            continue
         try:
             specs.append((path, json.loads(Path(path).read_text(encoding="utf-8"))))
         except (OSError, json.JSONDecodeError) as e:
             print(f"cannot read {path}: {e}")
             return 2
     board = a.dashboard or len(specs) > 1
-    found = []
     for path, spec in specs:
         panels = list(_panels(spec)) if board else [spec]
         for i, p in enumerate(panels):
@@ -2230,7 +2543,7 @@ def cmd_lint(a):
         print(json.dumps({"spec": a.spec if board else a.spec[0], "findings": found}, indent=1))
     else:
         for f in found:
-            where = f"{f['spec']}: " if board and f.get("spec") else ""
+            where = f"{f['spec']}: " if (board or len(a.spec) > 1 or not specs) and f.get("spec") else ""
             print(f"{where}{f['level']}: {f['code']}: {f['message']}")
         if not found:
             print("lint: no findings")
@@ -2265,8 +2578,9 @@ def main(argv=None):
     p.add_argument("--x", required=True); p.add_argument("--y", required=True); p.add_argument("--series"); p.add_argument("--y2", help="second numeric column: bullet target, range-band upper bound"); p.add_argument("--title")
     p.add_argument("--out"); p.add_argument("--png", help="matplotlib/pptx/xlsx/docx: the file the generated script writes (chart.png, chart.pptx, chart.xlsx, chart.docx)")
     p.add_argument("--html", action="store_true", help="wrap a web spec in a standalone page")
-    p.add_argument("--flag", nargs="*", help="showData, dataByUrl, container, namedSeries")
-    p.add_argument("--source", help="vega-lite/docx: 'Source: X, year' subtitle inside the image")
+    p.add_argument("--flag", nargs="*", help="showData, dataByUrl, container, namedSeries; table: total, keepOrder")
+    p.add_argument("--source", help="vega-lite/docx: 'Source: X, year' subtitle inside the image; table: a line below it")
+    p.add_argument("--decimals", type=int, choices=range(0, 13), metavar="N", help="table: decimals of every number column (default: those of the data)")
     p.add_argument("--forecast-from", help="vega-lite line/multi-line/step: x value where the forecast starts (dashed from there)")
     p.add_argument("--highlight-latest", action="store_true", help="vega-lite line/multi-line/step: dot and label on the newest point only")
     p.add_argument("--partial-from", help="vega-lite line/multi-line/step: x value where an incomplete period starts (dashed, labelled 'partial')")
@@ -2280,11 +2594,13 @@ def main(argv=None):
     p.add_argument("--kind", required=True, choices=["markdown", "web", "image", "office", "terminal"]); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_new_target)
     p = sp.add_parser("note"); p.add_argument("slug"); p.add_argument("text"); p.set_defaults(fn=cmd_note)
     sp.add_parser("doctor").set_defaults(fn=cmd_doctor)
-    p = sp.add_parser("lint", help="integrity checks on Vega-Lite specs: lie factor, uneven time, colour; several specs or --dashboard adds cross-panel checks"); p.add_argument("spec", nargs="+"); p.add_argument("--dashboard", action="store_true", help="lint each concat panel and check colours and chart types across panels"); p.set_defaults(fn=cmd_lint)
+    p = sp.add_parser("lint", help="integrity checks on Vega-Lite specs (lie factor, uneven time, colour; several specs or --dashboard adds cross-panel checks) and on the tables of Markdown files"); p.add_argument("spec", nargs="+"); p.add_argument("--fix", action="store_true", help="Markdown files: right-align number columns and escape pipes inside backticks, in place"); p.add_argument("--dashboard", action="store_true", help="lint each concat panel and check colours and chart types across panels"); p.set_defaults(fn=cmd_lint)
     sp.add_parser("targets").set_defaults(fn=cmd_targets)
     p = sp.add_parser("tested", help="record a platform test for a target"); p.add_argument("slug"); p.add_argument("--platform", required=True, help="Windows, macOS, Linux, or a host name"); p.add_argument("text"); p.set_defaults(fn=cmd_tested)
     a = ap.parse_args(_hoist_globals(argv if argv is not None else sys.argv[1:]))
     STRICT = a.strict
+    if getattr(a, "target", None) == "markdown":
+        a.target = "mermaid"  # one target: "Markdown (Mermaid)"
     try:
         rc = a.fn(a) or 0
     except (ValueError, FileNotFoundError) as e:
