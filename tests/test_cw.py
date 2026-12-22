@@ -6,6 +6,7 @@ suite passes on a bare machine and proves more where the tools exist.
 import io, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -57,11 +58,17 @@ class KnowledgeBaseTests(unittest.TestCase):
                     self.assertIn(t, build, f"{slug}: no build recipe for {t}")
 
     def test_index_generates_compact_table(self):
-        rc, out = run("index")
-        self.assertEqual(rc, 0, out)
-        idx = json.loads((cw.KB / "index.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:  # a run writes today's date: not into the repository
+            kb = Path(shutil.copytree(cw.KB, Path(tmp) / "kb"))
+            with mock.patch.object(cw, "KB", kb):
+                rc, out = run("index")
+            self.assertEqual(rc, 0, out)
+            for name in ("index.json", "INDEX.md"):
+                new, ours = (re.sub(r"\d{4}-\d\d-\d\d", "", (d / name).read_text(encoding="utf-8"), count=1) for d in (kb, cw.KB))
+                self.assertTrue(new == ours, f"kb/{name} is behind; run python scripts/cw.py index")
+            idx = json.loads((kb / "index.json").read_text(encoding="utf-8"))
+            text = (kb / "INDEX.md").read_text(encoding="utf-8")
         self.assertEqual(len(idx["charts"]), len(cw.charts()))
-        text = (cw.KB / "INDEX.md").read_text(encoding="utf-8")
         self.assertIn("| [line](charts/line.md) |", text)  # slugs link their files so the kb reads as a graph
         self.assertIn("[mermaid](targets/mermaid.md)", text)
         self.assertIn("(rules/selection.md)", text)
