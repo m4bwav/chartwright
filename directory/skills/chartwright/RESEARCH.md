@@ -229,3 +229,10 @@ Newest first.
 - Sources: https://arxiv.org/abs/2610.08393
 - Magnitude: minor
 - Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-b3-keepers.json)
+
+### R-20261222-1 · 2026-12-22 · economics_plots: forecasts and filled-in rows drawn as data
+- Summary: 122 Matplotlib scripts on macroeconomics, searched for how they treat values nobody measured. Seven interpolate between known points and ten extend a series by a growth rate; the animated bar chart draws every month from 1990 to 2024 out of seven known years per country. One CSV holds rows to 2028 with nothing marking them. The CLI could already draw a forecast apart (`--forecast-from`) but did not notice one in the data.
+- Track: subject
+- Sources: https://github.com/ishandutta2007/economics_plots (MIT, commit 2dd8b606); checked on https://github.com/vincentarelbundock/Rdatasets
+- Magnitude: minor
+- Applied: `cw.py data` warnings `future-dates` and `filled-in`, SKILL.md step 2

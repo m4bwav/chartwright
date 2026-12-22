@@ -45,7 +45,7 @@ python scripts/cw.py index                       # regenerate kb/INDEX.md and in
 python scripts/cw.py validate                    # lint the knowledge base
 python scripts/cw.py pick --question "line graph, time on x, price on y" --shape time,q
 python scripts/cw.py show line --section when not substitutes
-python scripts/cw.py data prices.csv             # column kinds, shape guess, and warnings (bad dates, mixed types, duplicate keys)
+python scripts/cw.py data prices.csv             # column kinds, shape guess, and warnings (bad dates, mixed types, duplicate keys, forecast or filled-in rows)
 python scripts/cw.py build --chart line --target mermaid --data prices.csv --x date --y price
 python scripts/cw.py build --chart grouped-bar --target vega-lite --data sales.csv --x region --y sales --series product --html --out chart.html
 python scripts/cw.py build --chart line --target vega-lite --data prices.csv --x date --y price --source "Shop ledger, 2026" --highlight-latest --out chart.vl.json
