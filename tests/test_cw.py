@@ -3,7 +3,7 @@
 Rendering tests skip when the renderer (vl_convert, matplotlib, mmdc/npx) is absent, so the
 suite passes on a bare machine and proves more where the tools exist.
 """
-import argparse, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
+import argparse, datetime, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -1193,6 +1193,102 @@ class HelpTests(unittest.TestCase):
             with self.assertRaises(LookupError) as caught:
                 build_gallery.main(["check"])
         self.assertEqual(self.silent(caught.exception.args[0], "build_gallery.py"), [])
+
+
+class ModelledValueTests(unittest.TestCase):
+    """data warnings future-dates and filled-in: forecasts and interpolated rows that a CSV does not mark."""
+
+    TODAY = datetime.date(2026, 12, 22)
+    REAL = [103, 131, 118, 160, 149, 197, 171, 222, 260, 214, 301, 287, 335, 318, 390, 371, 402, 455, 431, 508, 490]
+
+    def warn(self, rows, cols=("year", "v")):
+        rows = [dict(zip(cols, map(str, r))) for r in rows]
+        return {w["code"]: w["message"] for w in cw.data_checks(list(cols), rows, self.TODAY)}
+
+    def filled(self, step, growth=False, digits=0, scale=1000):
+        real, out = [v * scale for v in self.REAL], []
+        for i in range(len(real)):
+            a = i - i % step
+            b = min(a + step, len(real) - 1)
+            f = (i - a) / (b - a) if b > a else 0
+            out.append(round(real[a] * (real[b] / real[a]) ** f if growth else real[a] + (real[b] - real[a]) * f, digits))
+        return [(2000 + i, v) for i, v in enumerate(out)]
+
+    def test_measured_series_is_quiet(self):
+        self.assertEqual(self.warn([(2000 + i, v * 1000) for i, v in enumerate(self.REAL)]), {})
+
+    def test_filled_between_points(self):
+        for step in (4, 5, 10):
+            for growth in (False, True):
+                self.assertIn("filled-in", self.warn(self.filled(step, growth)), (step, growth))
+        self.assertIn("straight line", self.warn(self.filled(5))["filled-in"])
+        self.assertIn("growth rate", self.warn(self.filled(10, True))["filled-in"])
+
+    def test_rows_in_any_order_and_per_series(self):
+        rows = [(y, v, "a") for y, v in self.filled(5)] + [(2000 + i, v * 1000, "b") for i, v in enumerate(self.REAL)]
+        w = self.warn(rows[::-1], ("year", "v", "who"))
+        self.assertIn("in 1 series", w["filled-in"])
+
+    def test_counters_plans_coarse_and_short_columns_are_quiet(self):
+        self.assertEqual(self.warn([(2000 + i, 500 + 40 * i) for i in range(20)]), {})     # one line, end to end
+        self.assertEqual(self.warn([(2000 + i, i // 2) for i in range(20)]), {})           # rounding hides the shape
+        self.assertEqual(self.warn([(2000 + i, 100) for i in range(9)]), {})               # flat
+        self.assertEqual(self.warn(self.filled(5)[:4]), {})
+        rows = [(2000 + i % 10, "ab"[i // 10], 100 * i, v) for i, v in enumerate(self.REAL[:20])]
+        self.assertEqual(self.warn(rows, ("year", "who", "row", "v")), {})                 # a row number over two series
+
+    def test_odd_cells_do_not_crash(self):
+        rows = [(2000 + i, v) for i, v in enumerate(["", "0", "nan", "inf", "-5", "1e3", "1,200", "7", "8", "9"])]
+        self.assertNotIn("filled-in", self.warn(rows))
+        self.assertEqual(self.warn([]), {})
+
+    def test_future_dates(self):
+        w = self.warn([(2020 + i, v) for i, v in enumerate(self.REAL[:9])])
+        self.assertIn("2 rows are dated after today, the first 2027", w["future-dates"])
+        self.assertIn("--forecast-from 2027", w["future-dates"])
+        self.assertEqual(self.warn([(f"2026-{m:02d}", self.REAL[m]) for m in range(1, 13)]), {})
+        self.assertIn("future-dates", self.warn([("2026-12-22", 3), ("2026-12-23", 9)], ("day", "v")))
+        self.assertEqual(self.warn([(2100, 3), (3100, 9), (1450, 4)], ("users", "v")), {})  # four digits, not years
+
+    def test_future_quarters_and_slash_dates(self):
+        w = self.warn([(f"{2024 + i // 4}-Q{i % 4 + 1}", v) for i, v in enumerate(self.REAL[:20])], ("quarter", "v"))
+        self.assertIn("8 rows are dated after today, the first 2027-Q1", w["future-dates"])
+        self.assertIn("--forecast-from 2027-Q1", w["future-dates"])
+        self.assertEqual(self.warn([("2026-Q3", 3), ("2026-Q4", 9)], ("quarter", "v")), {})  # the running quarter
+        w = self.warn([(f"{i % 12 + 1}/1/{2026 + i // 12}", v) for i, v in enumerate(self.REAL[:20])], ("date", "v"))
+        self.assertIn("8 rows are dated after today, the first 1/1/2027", w["future-dates"])
+        self.assertIn("YYYY-MM-DD", w["future-dates"])  # --forecast-from compares slash dates as text
+        self.assertEqual(self.warn([("31/10/2026", 3), ("5/12/2026", 9)], ("date", "v")), {})  # the day leads
+        self.assertIn("first 23/12/2026", self.warn([("22/12/2026", 3), ("23/12/2026", 9)], ("date", "v"))["future-dates"])
+
+    def test_slash_dates_are_put_in_time_order(self):
+        rows = [(f"{i % 12 + 1}/1/{2020 + i // 12}", v) for i, (_, v) in enumerate(self.filled(5))]
+        self.assertIn("straight line", self.warn(rows, ("date", "v"))["filled-in"])
+
+    def test_a_counter_with_gaps_is_quiet(self):
+        days = [(datetime.date(2026, 1, 1) + datetime.timedelta(i)).isoformat() for i in range(30)]
+        for start in (100000, 100001):
+            for gaps in ((15,), (4, 15, 22)):
+                rows = [(d, start + 100 * i + sum(550 for g in gaps if i > g)) for i, d in enumerate(days)]
+                self.assertEqual(self.warn(rows, ("day", "ticket")), {}, (start, gaps))
+        tail = self.REAL[:10] + [490 + 25 * i for i in range(20)]  # measured, then projected
+        self.assertIn("filled-in", self.warn(list(zip(days, tail)), ("day", "v")))
+
+    def test_long_flat_and_slow_columns_take_linear_work(self):
+        reads = [0]
+
+        class Counted(list):
+            def __getitem__(self, k):
+                reads[0] += 1
+                return super().__getitem__(k)
+
+        n = 4000
+        for vals, tol in (([0.0] * (n - 1) + [1.0], 0.5), ([round(20 + i / 2000, 1) for i in range(n)], 0.05)):
+            reads[0] = 0
+            self.assertEqual(cw._filled_runs(Counted(vals), tol), [])
+            self.assertLess(reads[0], 100 * n)  # one pass per row would be millions
+        flat_then_ramp = [0.0] * 1000 + [30.0 * i for i in range(1, 9)]
+        self.assertEqual(cw._filled_runs(flat_then_ramp, 0.5), [(999, 1007)])  # the ramp after it is still found
 
 
 class DirectoryTests(unittest.TestCase):

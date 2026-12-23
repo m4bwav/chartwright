@@ -516,7 +516,7 @@ def cmd_data(a):
     return 1 if STRICT and any(w["code"] in ("bad-dates", "duplicate-keys") for w in prof["warnings"]) else 0
 
 
-def data_checks(cols, rows) -> list[dict]:
+def data_checks(cols, rows, today=None) -> list[dict]:
     """Pre-chart data report (Dale 2016 ch. 3, 9; Cairo 2019 ch. 3). Row numbers count the header as row 1."""
     out = []
     kinds = {}
@@ -563,6 +563,113 @@ def data_checks(cols, rows) -> list[dict]:
             seen.setdefault(k, i + 2)
         if dup:
             out.append({"code": "duplicate-keys", "column": ",".join(keys), "message": f"{len(dup)} rows repeat the same {', '.join(keys)} (rows {', '.join(map(str, dup[:5]))}): cw.py build sums them, which double-counts true duplicates; dedupe by key first or pass --agg"})
+    return out + _modelled_values(cols, rows, kinds, today)
+
+
+# harvestwright: ishandutta2007-economics-plots https://github.com/ishandutta2007/economics_plots tier A 2026-12-22
+# modelled_values: rows that hold a forecast or filled-in values and do not say so.
+_MIN_RUN = 5      # rows in one straight or constant-growth stretch, both measured ends included
+_MIN_FILLED = 5   # rows between such ends, in one series, before a warning
+_STEEP = 20       # the mean step must be this many times the column's last printed digit; below it rounding looks straight
+
+
+def _filled_runs(vals, tol, growth=False) -> list[tuple[int, int]]:
+    """Stretches (first, last) where every value lies on one straight line, or one constant growth rate, to within the
+    last printed digit. The range of slopes still possible from the first value only narrows. A long stretch that is too
+    flat is left by an eighth of its length at a time, so a flat column costs a fixed number of passes, not one per row."""
+    if growth:
+        if min(vals) <= 0:
+            return []
+        tols, vals = [tol / v for v in vals], [math.log(v) for v in vals]
+    else:
+        tols = [tol] * len(vals)
+    runs, i, n = [], 0, len(vals)
+    while i < n - 1:
+        lo, hi, j = -math.inf, math.inf, i + 1
+        while j < n:
+            t = tols[i] + tols[j]
+            lo2 = max(lo, (vals[j] - vals[i] - t) / (j - i))
+            hi2 = min(hi, (vals[j] - vals[i] + t) / (j - i))
+            if lo2 > hi2:
+                break
+            lo, hi, j = lo2, hi2, j + 1
+        j -= 1
+        if j - i + 1 >= _MIN_RUN and abs(vals[j] - vals[i]) / (j - i) >= _STEEP * max(tols[i], tols[j]):
+            runs.append((i, j))
+            i = j
+        else:
+            i += max(1, (j - i) // 8)
+    return runs
+
+
+def _counter_with_gaps(vals, tol) -> bool:
+    """One equal step all the way, but for single jumps with that step on both sides: ticket numbers with some missing."""
+    steps = [b - a for a, b in zip(vals, vals[1:])]
+    usual = sorted(steps)[len(steps) // 2]
+    odd = [abs(s - usual) > 4 * tol for s in steps]
+    return any(odd) and not (odd[0] or odd[-1] or any(a and b for a, b in zip(odd, odd[1:])))
+
+
+def _modelled_values(cols, rows, kinds, today=None) -> list[dict]:
+    today = today or dt.date.today()
+    out = []
+    times = [c for c in cols if kinds.get(c) == "time"
+             and (re.search(r"(?i)year|date|month|quarter|period|time|week|day|^(yr|fy|ds|t|x)$", c)
+                  or any(not re.fullmatch(r"\d{4}", str(r.get(c) or "").strip()) for r in rows if r.get(c)))]
+    if not times:
+        return out
+    tcol = times[0]
+
+    labels = [str(r.get(tcol) or "").strip() for r in rows]
+    day_first = any(re.match(r"(1[3-9]|[23]\d)/", v) for v in labels)  # 31/12/2023; else the month leads
+
+    def later(v):  # a period counts once it starts after today
+        if re.fullmatch(r"\d{4}", v):
+            return today.year < int(v) <= today.year + 200
+        q = re.fullmatch(r"(\d{4})-Q([1-4])", v)
+        v = f"{q[1]}-{3 * int(q[2]) - 2:02d}" if q else _date_key(v, day_first)
+        return bool(re.match(r"\d{4}-\d{2}", v)) and v[:10] > today.isoformat()[:len(v[:10])]
+
+    ahead = [v for v in labels if later(v)]
+    if ahead:
+        first = min(ahead, key=lambda v: _date_key(v, day_first))
+        how = "write the dates as YYYY-MM-DD, then cw.py build --forecast-from the first of them" if "/" in first else f"cw.py build --forecast-from {first}"
+        out.append({"code": "future-dates", "column": tcol, "message": f"{len(ahead)} rows are dated after today, the first {first}: if they are forecasts, draw them apart from the observations ({how}) and name the forecaster; if not, a two-digit year was read into the wrong century"})
+    groups = {}
+    for i, r in enumerate(rows):
+        if str(r.get(tcol) or "").strip():
+            groups.setdefault(tuple(str(r.get(c, "")).strip() for c in cols if kinds.get(c) == "n"), []).append((_date_key(labels[i], day_first), i))
+    for c in (c for c in cols if kinds.get(c) == "q"):
+        cells = [str(r.get(c) or "").strip().replace(",", "") for r in rows]
+        exps = [Decimal(v).normalize().as_tuple().exponent for v in cells if v and math.isfinite(float(v)) and float(v)]
+        if not exps:
+            continue
+        full = [float(v) for v in cells if v]
+        if len({round(b - a, 9) for a, b in zip(full, full[1:])}) == 1:
+            continue  # a row number: one equal step all the way down the file
+        found = []
+        for pts in groups.values():
+            pts = [(t, i) for t, i in sorted(pts) if cells[i] and math.isfinite(float(cells[i]))]
+            if len(pts) < _MIN_RUN or len({t for t, _ in pts}) < len(pts):
+                continue  # too short, or several rows per date: not one series
+            vals = [float(cells[i]) for _, i in pts]
+            tol = max(10.0 ** min(exps) / 2, 1e-7 * max(map(abs, vals)))
+            if _counter_with_gaps(vals, tol):
+                continue
+            best = (0, None, None)
+            for how, growth in (("on a straight line", False), ("at one constant growth rate", True)):
+                runs = _filled_runs(vals, tol, growth)
+                if not growth and runs == [(0, len(vals) - 1)]:
+                    continue  # one line from end to end is a counter, a target or a plan
+                inner = sum(b - a - 1 for a, b in runs)
+                if inner > best[0]:
+                    best = (inner, how, runs)
+            if best[0] >= _MIN_FILLED:
+                a, b = max(best[2], key=lambda r: r[1] - r[0])
+                found.append((best[0], best[1], labels[pts[a][1]], labels[pts[b][1]]))
+        if found:
+            _, how, first, last = max(found)
+            out.append({"code": "filled-in", "column": c, "message": f"{sum(f[0] for f in found)} values of '{c}' in {len(found)} series sit exactly {how} between their neighbours (longest {first} to {last}): they look interpolated or projected, not measured. Ask the source; plot the measured points only, or mark the stretch as an estimate"})
     return out
 
 

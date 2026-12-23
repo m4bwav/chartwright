@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261222-5 · 2026-12-22 · Data report names forecasts and filled-in values (1.10.0)
+- because: R-20261222-3
+- files: scripts/cw.py (_filled_runs, _counter_with_gaps, _modelled_values, data_checks), tests/test_cw.py (ModelledValueTests), SKILL.md (Step 2), README.md, RESEARCH.md
+- Two new warnings in `CW data`. Thresholds (5 rows per stretch, 5 filled rows per series, a step of 20 times the last printed digit) are set by hand.
+- Repaired in review, each with a test that fails on the first version: the time on long flat or slow columns grew with the square of the rows, a counter with missing numbers was called filled-in, and quarters and slash dates after today were not named.
+
 ### C-20261222-4 · 2026-12-22 · `cw.py render` keeps the user's files and says when it failed (1.9.0)
 - because: L-008 `temp-file-named-after-the-source`
 - files: scripts/cw.py (cmd_render, cmd_build, main, _rewrite, _why), tests/test_cw.py (eight tests), references/build-and-verify.md (Verify)

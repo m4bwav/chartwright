@@ -52,6 +52,13 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261222-3 · 2026-12-22 · economics_plots: forecasts and filled-in rows drawn as data
+- Summary: 122 Matplotlib scripts on macroeconomics, searched for how they treat values nobody measured. Seven interpolate between known points and ten extend a series by a growth rate; the animated bar chart draws every month from 1990 to 2024 out of seven known years per country. One CSV holds rows to 2028 with nothing marking them. The CLI could already draw a forecast apart (`--forecast-from`) but did not notice one in the data.
+- Track: subject
+- Sources: https://github.com/ishandutta2007/economics_plots (MIT, commit 2dd8b606); checked on https://github.com/vincentarelbundock/Rdatasets
+- Magnitude: minor
+- Applied: `cw.py data` warnings `future-dates` and `filled-in`, SKILL.md step 2
+
 ### R-20261222-2 · 2026-12-22 · GitHub draws with Mermaid 12.3.0; what each Mermaid version really draws; the builder checked against known answers
 - Summary: one day after R-20261221-1. (1) GitHub's own viewer loads Mermaid 12.3.0 (script last changed 2026-12-21), not 11.16.1. GitLab's package.json per release: 19.0 to 19.3 11.13.0, 19.4 11.16.1, 19.5 11.16.1 and 12.0.0, 19.6 12.3.0, 19.7 12.4.1. (2) Every chart type drawn on 11.13.0, 12.3.0, 12.4.1, 13.0.0 and Pele 1.13.0. Wrong here until now: the legend of named series came with 11.17.0 (2026-08-19), not 11.16; `pie.donutHole` exists since 11.16.0 (2026-06-25); negative bars rise from the bottom like positive ones up to 12.4.1, while kb/charts/diverging-bar.md said they hang below the axis; quotes around the title of pie, quadrant and radar are drawn; the default first colour has a contrast of 1.17:1 on white. Treemap and venn, untested until now, draw on all of them.
 - Builder: small files with a known right answer, built for all targets and looked at as pictures (Vega-Lite 20, ECharts 14, Chart.js 15, Plotly 11, Observable Plot 10, matplotlib 11, Excel and PowerPoint files 9 each in LibreOffice 26, PlantUML through Kroki). The chart did not show the data in many places; the list is in C-20261222-2.

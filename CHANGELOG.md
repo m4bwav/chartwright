@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.10.0 (2026-12-22)
+
+- `cw.py data` warns about rows dated after today (`future-dates`: years, months, days, quarters such as `2027-Q1`, and slash dates) and about values that look interpolated or projected (`filled-in`). Both are warnings only; `--strict` still fails only on bad dates and duplicate keys.
+
 ## 1.9.0 (2026-12-22)
 
 `cw.py build` was run on small files with known answers for all targets, and the charts were looked at. Many did not show the data. Charts built with 1.8.0 or earlier from such files are worth building again.
