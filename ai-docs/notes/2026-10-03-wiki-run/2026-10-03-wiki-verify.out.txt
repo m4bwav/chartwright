@@ -27,8 +27,8 @@ $ python scripts/cw.py doctor
  "pptx": "1.0.2",
  "openpyxl": "3.1.5",
  "mmdc": null,
- "node": "D:\\Tools\\node\\node.EXE",
- "npx": "D:\\Tools\\node\\npx.CMD",
+ "node": "<node>/node.EXE",
+ "npx": "<node>/npx.CMD",
  "kb_charts": 83,
  "kb_targets": 16,
  "advice": []

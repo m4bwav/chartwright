@@ -103,7 +103,7 @@ No add-on in the target list draws alluvials directly; `pySankey` (`sankey(left=
 
 ### echarts
 
-`cw.py build --chart alluvial --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart alluvial --target echarts --data file.csv --x <x> --y <y> --series <target> --html` writes the option and page.
 
 ### quickchart
 

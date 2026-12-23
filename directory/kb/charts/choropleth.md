@@ -100,7 +100,7 @@ Several maps of one measure: put them in one spec (`"hconcat": [...]`), which sh
 
 ### plotly
 
-`{"type": "choropleth", "locations": ["CA", "TX"], "locationmode": "USA-states", "z": [5.1, 4.2], "colorscale": "Blues"}` with `layout.geo.scope = "usa"`; built-in geometries for countries (ISO-3) and US states, `geojson` plus `featureidkey` for anything else. Python: `px.choropleth(df, locations="iso3", color="rate", color_continuous_scale="Blues")`. Write HTML with `include_plotlyjs="cdn"`; static PNG needs Chrome.
+`{"type": "choropleth", "locations": ["CA", "TX"], "locationmode": "USA-states", "z": [5.1, 4.2], "colorscale": "Blues", "reversescale": true}` (without `reversescale` plotly.js draws low values dark) with `layout.geo.scope = "usa"`; built-in geometries for countries (ISO-3) and US states, `geojson` plus `featureidkey` for anything else. Python: `px.choropleth(df, locations="iso3", color="rate", color_continuous_scale="Blues")`. Write HTML with `include_plotlyjs="cdn"`; static PNG needs Chrome.
 
 ### matplotlib
 

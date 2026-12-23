@@ -36,6 +36,7 @@ Pick this when the reader lives in Google Sheets, or when a Google Doc or Slide 
 ```
 
 - Ranges are `GridRange`s: zero-based, end indices exclusive, the header row included when `headerCount` is 1.
+- `BAR` lies on its side: the categories stand on `LEFT_AXIS`, the values and every series' `targetAxis` on `BOTTOM_AXIS`; the API refuses the other way round ("It is an error to specify an axis that isn't a valid minor axis for the chart's type"). Bars and areas from zero: `"viewWindowOptions": {"viewWindowMin": 0, "viewWindowMode": "EXPLICIT"}` on the value axis.
 - One `series` entry per column; `pieChart` takes a single `domain` and `series`; `position.newSheet: true` puts the chart on its own sheet.
 - Write the data first: `spreadsheets.values.update` with `range: "Sheet1!A1"` and `valueInputOption: USER_ENTERED`.
 

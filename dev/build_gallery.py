@@ -206,9 +206,11 @@ def cmd_pages(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("check").set_defaults(fn=cmd_check)
-    p = sp.add_parser("images"); p.add_argument("--out", required=True); p.add_argument("--only", nargs="*"); p.set_defaults(fn=cmd_images)
-    p = sp.add_parser("pages"); p.add_argument("--wiki", required=True); p.add_argument("--ref", default="master"); p.set_defaults(fn=cmd_pages)
+    sp.add_parser("check", help="name each chart of the knowledge base without an entry, and each missing file").set_defaults(fn=cmd_check)
+    p = sp.add_parser("images", help="draw the pictures")
+    p.add_argument("--out", required=True, help="folder for the pictures"); p.add_argument("--only", nargs="*", help="only these charts"); p.set_defaults(fn=cmd_images)
+    p = sp.add_parser("pages", help="write Gallery.md and one page per group of charts")
+    p.add_argument("--wiki", required=True, help="clone of the wiki repository"); p.add_argument("--ref", default="master", help="branch or tag the links to the knowledge base point to (default master)"); p.set_defaults(fn=cmd_pages)
     a = ap.parse_args(argv)
     return a.fn(a) or 0
 

@@ -90,11 +90,11 @@ Not drawable in Mermaid. Render with the vega-lite target and link the image; a 
               "color": {"field": "visits", "type": "quantitative", "scale": {"scheme": "viridis"}}}}
 ```
 
-`cw.py build --chart heatmap --target vega-lite --data grid.csv --x hour --y weekday --color visits [--html]`. Numbers in cells: a second `text` layer on the same encoding; diverging: `"scale": {"scheme": "redblue", "domainMid": 0}`; `"sort": "-color"` on an axis orders by value.
+`cw.py build --chart heatmap --target vega-lite --data grid.csv --x hour --y visits --series weekday [--html]`. Numbers in cells: a second `text` layer on the same encoding; diverging: `"scale": {"scheme": "redblue", "domainMid": 0}`; `"sort": "-color"` on an axis orders by value.
 
 ### plotly
 
-`{"type": "heatmap", "z": [[...], [...]], "x": columns, "y": rows, "colorscale": "Viridis", "texttemplate": "%{z}"}`; `px.imshow(pivot, text_auto=True, color_continuous_scale="Viridis")` in Python. `cw.py build --chart heatmap --target plotly --data grid.csv --x hour --y weekday --color visits --html`.
+`{"type": "heatmap", "z": [[...], [...]], "x": columns, "y": rows, "colorscale": "Viridis", "texttemplate": "%{z}"}`; `px.imshow(pivot, text_auto=True, color_continuous_scale="Viridis")` in Python. `cw.py build --chart heatmap --target plotly --data grid.csv --x hour --y visits --series weekday --html`.
 
 ### chartjs
 
@@ -106,11 +106,11 @@ Community plugin `chartjs-chart-matrix`: `{"type": "matrix", "data": {"datasets"
 
 ### echarts
 
-`cw.py build --chart heatmap --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart heatmap --target echarts --data file.csv --x <x> --y <y> --series <row> --html` writes the option and page.
 
 ### observable-plot
 
-`cw.py build --chart heatmap --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart heatmap --target observable-plot --data file.csv --x <x> --y <y> --series <row>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 

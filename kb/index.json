@@ -1407,7 +1407,7 @@
    "popularity": "core",
    "status": "stable",
    "support": {
-    "mermaid": "approx",
+    "mermaid": "image",
     "vega-lite": "native",
     "plotly": "native",
     "chartjs": "native",
@@ -1522,7 +1522,7 @@
    "popularity": "core",
    "status": "stable",
    "support": {
-    "mermaid": "approx",
+    "mermaid": "native",
     "vega-lite": "native",
     "plotly": "native",
     "chartjs": "native",
@@ -4786,7 +4786,8 @@
    "renderer": "none",
    "last_verified": "2026-09-17",
    "tested": [
-    "Windows 2026-09-18: JSON built and page written; page not opened in a browser"
+    "Windows 2026-09-18: JSON built and page written; page not opened in a browser",
+    "Windows 2026-12-22: 15 built charts of known data drawn in headless Chrome and compared with the data"
    ]
   },
   {
@@ -4900,11 +4901,12 @@
     "Docusaurus",
     "MkDocs Material"
    ],
-   "version_checked": "13.0.0 (2026-12-16), mermaid-cli 12.2.0 (2026-11-02); portable floor 11.13 (Obsidian before 1.15)",
+   "version_checked": "13.0.0 (2026-12-16), mermaid-cli 12.2.0 (2026-11-02); GitHub 12.3.0 (seen 2026-12-22); portable floor 11.13 (Obsidian before 1.15, GitLab before 19.4)",
    "renderer": "mmdc",
-   "last_verified": "2026-10-17",
+   "last_verified": "2026-12-22",
    "tested": [
-    "Windows 2026-09-18: build and render to SVG/PNG through npx mermaid-cli; blocks placed in a real README"
+    "Windows 2026-09-18: build and render to SVG/PNG through npx mermaid-cli; blocks placed in a real README",
+    "Windows 2026-12-22: 11 built charts and the 18 blocks of this knowledge base drawn with Mermaid 11.13.0, 12.3.0, 13.0.0 and Pele 1.13.0 in headless Chrome, light and dark"
    ]
   },
   {
@@ -4920,7 +4922,9 @@
    "version_checked": "@observablehq/plot 0.6.17 (npm latest, checked 2026-09-18); UMD build needs d3 v7 as a global",
    "renderer": "browser",
    "last_verified": "2026-09-18",
-   "tested": "untested"
+   "tested": [
+    "Windows 2026-12-22: 10 built charts of known data drawn with Plot 0.6 in headless Chrome and compared with the data"
+   ]
   },
   {
    "slug": "plantuml",
@@ -4936,7 +4940,9 @@
    "version_checked": "PlantUML 1.2026.0 (chart diagram introduced), checked 2026-09-18",
    "renderer": "plantuml",
    "last_verified": "2026-09-18",
-   "tested": "untested"
+   "tested": [
+    "Kroki 2026-12-22: bar, line, area, scatter and stacked bars built by cw.py drawn as PNG and compared with the data"
+   ]
   },
   {
    "slug": "plotly",
@@ -4947,12 +4953,13 @@
     "Jupyter and Dash via plotly.py",
     "static PNG via kaleido 1.x (needs Chrome)"
    ],
-   "version_checked": "plotly.js 4.3.1 (2026-11-28), plotly.py 7.2.0 (2026-11-24), kaleido 1.5.2 (2026-11-18); versions re-checked 2026-12-21",
+   "version_checked": "plotly.js 4.4.0 (2026-12-22; pages here load 4.3.1), plotly.py 7.2.0 (2026-11-24), kaleido 1.5.2 (2026-11-18); versions re-checked 2026-12-22",
    "renderer": "none",
    "last_verified": "2026-09-17",
    "tested": [
     "Windows 2026-09-18: JSON built and page written; page not opened in a browser",
-    "Windows 2026-12-21: bar and line pages on plotly.js 4.3.1 opened in headless Chrome, charts drawn"
+    "Windows 2026-12-21: bar and line pages on plotly.js 4.3.1 opened in headless Chrome, charts drawn",
+    "Windows 2026-12-22: 11 built charts of known data drawn on plotly.js 4.3.1 in headless Chrome and compared with the data"
    ]
   },
   {
@@ -4968,7 +4975,8 @@
    "renderer": "python",
    "last_verified": "2026-09-18",
    "tested": [
-    "Windows 2026-09-18: python-pptx script rendered a 34 KB deck; not opened in PowerPoint"
+    "Windows 2026-09-18: python-pptx script rendered a 34 KB deck; not opened in PowerPoint",
+    "Windows 2026-12-22: 9 built charts of known data drawn with LibreOffice 26 and compared with the data; not opened in PowerPoint"
    ]
   },
   {
@@ -5019,7 +5027,7 @@
     "static SVG/PNG/PDF via vl-convert",
     "Kroki"
    ],
-   "version_checked": "Vega-Lite 6.5.0 (2026-10-08), Vega 6.4.3 (2026-12-16), vega-embed 7.3.0 (2026-09-23), vl-convert-python 1.9.0.post1 (2.0.0rc7 in preview), Altair 6.4.0; checked 2026-12-21",
+   "version_checked": "Vega-Lite 6.5.0 (2026-10-08), Vega 6.4.3 (2026-12-16), vega-embed 7.5.0 (2026-12-09) and 8.0.0 (2026-12-20), vl-convert-python 1.9.0.post1 (2.0.0rc7 in preview), Altair 6.4.0; checked 2026-12-22",
    "renderer": "vl_convert",
    "last_verified": "2026-09-17",
    "tested": [
@@ -5039,7 +5047,8 @@
    "renderer": "python",
    "last_verified": "2026-09-18",
    "tested": [
-    "Windows 2026-09-18: openpyxl script rendered a workbook; not opened in Excel"
+    "Windows 2026-09-18: openpyxl script rendered a workbook; not opened in Excel",
+    "Windows 2026-12-22: 9 built charts of known data drawn with LibreOffice 26 and compared with the data; not opened in Excel"
    ]
   }
  ],

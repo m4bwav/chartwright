@@ -15,7 +15,7 @@ Append-only. Newest at the bottom. One entry per working session.
 
 - Two authoring agents stopped at the monthly spend limit (reset 03:30 Chicago); the three missing files (density-2d, correlogram, quadrant) were written directly and tile-grid-map's bad `also:` entry fixed. Knowledge base: 82 charts, 5 targets, `--strict validate` clean, INDEX.md 14 KB against 449 KB of chart files (32x smaller).
 - Chooser fixes from dry runs: exact-word name matching (the plural rule made "steps" pick the step chart), funnel goals extended, budget synonym corrected. Tests: 25 passing.
-- Installed `chartwright@mark-local` at user scope; registered in the local marketplace manifest.
+- Installed `chartwright@local-marketplace` at user scope; registered in the local marketplace manifest.
 
 ## 2026-09-18: first real use — line chart from a CSV
 
@@ -90,7 +90,7 @@ Append-only. Newest at the bottom. One entry per working session.
 
 ## 2026-09-18: 0.5.0, sixteen targets, real README and Word runs, full eval suites
 
-- Step 1 (real destinations, neutral folder): `claude -p` launches were refused by this session's permission classifier, so both runs used the evergreen-tester agent with the neutral `Ai` folder as working directory. README run: the skill fired first, extracted two numeric claims from `D:\m4bwa\Claude\Projects\Ai\video-pipeline\README.md` (size presets in kilopixels; minutes per clip by quality) into CSVs under `docs/charts/`, built two Mermaid bars with `cw.py`, rendered both through npx mmdc, inspected the SVGs and placed the blocks with captions. The original README is backed up in the session scratchpad. Word run: the skill fired first, then the docx skill; PNG at 2x from Vega-Lite; sales-summary.docx (60 KB) with the picture in `word/media/`, caption and a data table, written with python-docx because the docx skill's npm package was absent.
+- Step 1 (real destinations, neutral folder): `claude -p` launches were refused by this session's permission classifier, so both runs used the evergreen-tester agent with the neutral `Ai` folder as working directory. README run: the skill fired first, extracted two numeric claims from `another project's README` (size presets in kilopixels; minutes per clip by quality) into CSVs under `docs/charts/`, built two Mermaid bars with `cw.py`, rendered both through npx mmdc, inspected the SVGs and placed the blocks with captions. The original README is backed up in the session scratchpad. Word run: the skill fired first, then the docx skill; PNG at 2x from Vega-Lite; sales-summary.docx (60 KB) with the picture in `word/media/`, caption and a data table, written with python-docx because the docx skill's npm package was absent.
 - Gaps those runs exposed, all fixed (C-20260918-8): `--json` only worked before the subcommand; `pick` ranked beeswarm above bar because "each" matched "each country"; Mermaid bars autoscaled from 130 instead of 0; `render --target mermaid` left `.mmd.mmd` files; the references had no Word route; the Vega-Lite bar was unsorted.
 - Step 2 (targets): `plantuml` (`@startchart`, verified against plantuml.com on 2026-09-18: bar, line, area, scatter, no pie), `d2` (verified: no data charts; network and tree only, `none` elsewhere so the chooser can refuse), `observable-plot` (0.6.17 per npm; snippet plus page with d3 and Plot UMD from jsdelivr), `gsheets` (values plus `addChart` request, spec shapes from the Sheets API reference), `docx` (python-docx script rendering the Vega-Lite PNG in memory; render proven end to end). Wired into all 82 chart files by a table-driven script (support level per chart, recipe template for builder charts, hint dict for hand-written ones). 16 targets validate; 41 tests pass.
 - Step 3 (evergreen-test, one run per case, tester agents from a neutral scratch folder): chartwright trigger-1/2/3 fired on the first tool call; decoy-1 went to chartwright-curate; decoy-2 (sequence diagram) used no skill. chartwright-curate trigger-1/2 fired first call; decoy-1 went to chartwright; decoy-2 went to graphify. Action and outcome cases: see TESTS.md entries T-20260918-4 (chartwright) and the curate run of the same date.
@@ -118,7 +118,7 @@ Append-only. Newest at the bottom. One entry per working session.
 
 ## 2026-09-18: 0.8.0, tested-where status and the ask-before-untested rule
 
-- Mark's direction: he will not test beyond Windows (maybe macOS), but wants others to try their platforms; the skill must say when a target is unproven in the user's environment and ask whether to continue and document it.
+- The maintainer's direction: no testing beyond Windows (maybe macOS), but others should try their platforms; the skill must say when a target is unproven in the user's environment and ask whether to continue and document it.
 - Built: `tested:` frontmatter on all 16 targets (four `untested`; office and web-page targets flagged as rendered but not opened in the destination program), shown in INDEX.md and `cw.py targets`; `cw.py tested <slug> --platform <OS> "<proof>"` records a result; the rule in references/build-and-verify.md and a pointer in SKILL.md; curate path D2; README "Tested where".
 
 ## 2026-09-18: releases
@@ -133,7 +133,7 @@ Append-only. Newest at the bottom. One entry per working session.
 - Asked for: the context-health selection check scored chartwright and chartwright-curate at TF-IDF cosine 0.77 (near-duplicate) and both descriptions were over 1,024 characters. Fix without losing trigger coverage.
 - Done: both descriptions rewritten (970 and 829 characters). chartwright leads with building a chart and keeps the chart words; curate leads with maintaining the knowledge base and lists no chart types. Each ends with one "Not for" clause. Trigger coverage mapping in the two skill changelogs (C-20260926-1).
 - Verified: the check now scores the pair at 0.33 and neither is over the limit. 45 unit tests pass; `cw.py --strict validate` clean. `claude plugin eval` runs on native Windows: nine trigger and decoy cases, 9/9 (T-20260926-1). The cases now live in `evals/` at the plugin root.
-- Learned: `claude plugin eval` accepts prompt.md cases with `tool_used` graders (`tool: Skill`, `input_match` regex, `min: 0` and `max: 0` for a must-not); it runs in a throwaway config, so only the plugin under test and built-ins are in the catalog. The similarity check reads the installed copy under `~/.claude/plugins/cache/mark-local/chartwright/<version>`, so it only sees a rewrite after the plugin is updated.
+- Learned: `claude plugin eval` accepts prompt.md cases with `tool_used` graders (`tool: Skill`, `input_match` regex, `min: 0` and `max: 0` for a must-not); it runs in a throwaway config, so only the plugin under test and built-ins are in the catalog. The similarity check reads the installed copy under `~/.claude/plugins/cache/local-marketplace/chartwright/<version>`, so it only sees a rewrite after the plugin is updated.
 
 ## 2026-10-03: 0.8.3, evergreen refresh of the chartwright skill
 
@@ -142,7 +142,7 @@ Append-only. Newest at the bottom. One entry per working session.
 - Tests: `claude plugin eval` on a scratch copy, cw-* trigger and decoy cases 5/5 (T-20261003-1). Interval 14 to 9.3 days, next due 2026-10-13.
 - Version 0.8.3 in plugin.json and the root CHANGELOG; no tag or GitHub Release made in this run (AGENTS.md asks for both after merge).
 - 2026-10-04: 0.8.4 for the Claude directory: mermaid-cli pinned to 12.0.0 in cw.py (render verified through npx, 45 tests pass), README Privacy section, plugin.json listing links (documentationUrl points at the wiki being written by wikiwright), kb index regenerated; C-20261004-1. Tracker: m4bwav/package-modernization ai-docs/plans/2026-10-04-claude-directory-listings.md
-- 2026-10-04: the plugin icon (icon.png in .claude-plugin) for the Claude directory (taken once at the first save; Mark picked the three bars from 4). Z-Image Turbo bf16, 9 steps, cfg 1, res_multistep/simple, seed 2340603098, prompt "flat vector app icon, bold simple shapes, minimal, centered single motif, thick clean outlines, high contrast, readable at small size, no text, no letters, no numbers, no words, square composition, three ascending rounded bar chart columns in warm orange, teal and cream on deep charcoal background"; white corners painted charcoal (38,40,45)
+- 2026-10-04: the plugin icon (icon.png in .claude-plugin) for the Claude directory (taken once at the first save; the maintainer picked the three bars from 4). Z-Image Turbo bf16, 9 steps, cfg 1, res_multistep/simple, seed 2340603098, prompt "flat vector app icon, bold simple shapes, minimal, centered single motif, thick clean outlines, high contrast, readable at small size, no text, no letters, no numbers, no words, square composition, three ascending rounded bar chart columns in warm orange, teal and cream on deep charcoal background"; white corners painted charcoal (38,40,45)
 - 2026-10-04: GitHub wiki written with wikiwright (10 pages, wiki 63c3f7d; check, outputs 83/0, snippets, live pass); run record in ai-docs/notes/2026-10-03-wiki-run/. Follow-ups from the run: README new-chart horizon example fails (horizon exists); add python-docx to renderers and doctor; install section to add the HTTPS URL, gh skill (kb/ and scripts/ copied by hand) and the .github layout; "about 80" should be 83; pick always returns three so the curate hand-over never triggers; build does not check the slug; new-target stub lacks tested:; data reports dates in text order; --help overstates --json; HANDOFF still says 0.8.2
 - 2026-10-05: 0.8.5: root plugin.json for GitHub Copilot CLI and the awesome-copilot external-plugin listing (keywords cut to 10, `chart.js` as `chartjs`); Copilot CLI 1.0.92 installs both skills, vally lint passes.
 
@@ -174,13 +174,13 @@ Append-only. Newest at the bottom. One entry per working session.
 
 ## 2026-11-08
 
-- Obsidian 1.15 test passed (Mark, screenshots): in Reading view xychart-beta with named series and an own-line %% note draws with an Alpha/Beta legend and no comment text (block A); the plain `xychart` keyword with named series also draws (B); the unnamed control draws without a legend (C). The 11.13 portable floor stays, because GitHub also sets it; named series are confirmed on Obsidian 1.15. Test note: evergreen-upkeep/chartwright-obsidian-test.md.
+- Obsidian 1.15 test passed (the maintainer, screenshots): in Reading view xychart-beta with named series and an own-line %% note draws with an Alpha/Beta legend and no comment text (block A); the plain `xychart` keyword with named series also draws (B); the unnamed control draws without a legend (C). The 11.13 portable floor stays, because GitHub also sets it; named series are confirmed on Obsidian 1.15. Test note: evergreen-upkeep/chartwright-obsidian-test.md.
 
 ## [2026-11-09] release | 1.0.0: first stable release at the owner's request; version bump and changelog only, no behaviour change; suites passed before tagging
 
 ## 2026-11-11: Works with section
 
-Added a README "Works with" section and a wiki Works-with page covering everscout, askwright, tokenwright, taken from the real handoffs in both plugins' skills (askwright and tokenwright added where they fit). Part of a cross-plugin pass on Mark's request that each pairing be described from both sides.
+Added a README "Works with" section and a wiki Works-with page covering everscout, askwright, tokenwright, taken from the real handoffs in both plugins' skills (askwright and tokenwright added where they fit). Part of a cross-plugin pass on the maintainer's request that each pairing be described from both sides.
 
 ## [2026-11-14] update | README Works with: fractalwright (new public plugin), mirroring its own section
 

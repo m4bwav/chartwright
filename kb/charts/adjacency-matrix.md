@@ -90,7 +90,7 @@ Sort both axes by a precomputed `order` column (cluster or degree). Render with 
 
 ### plotly
 
-`{"type": "heatmap", "z": [[...]], "x": names, "y": names, "colorscale": "Blues", "texttemplate": "%{z}", "xgap": 1, "ygap": 1}` with `layout.yaxis.autorange = "reversed"` so the first row is at the top. Python: `px.imshow(matrix, x=names, y=names, text_auto=True, color_continuous_scale="Blues")`.
+`{"type": "heatmap", "z": [[...]], "x": names, "y": names, "colorscale": "Blues", "reversescale": true, "texttemplate": "%{z}", "xgap": 1, "ygap": 1}` with `layout.yaxis.autorange = "reversed"` so the first row is at the top. Python: `px.imshow(matrix, x=names, y=names, text_auto=True, color_continuous_scale="Blues")`.
 
 ### chartjs
 
@@ -106,7 +106,7 @@ Hand-written: `heatmap` on category axes. See `kb/targets/echarts.md`.
 
 ### observable-plot
 
-`cw.py build --chart adjacency-matrix --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart adjacency-matrix --target observable-plot --data file.csv --x <x> --y <y> --series <target>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 

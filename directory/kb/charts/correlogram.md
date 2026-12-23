@@ -77,7 +77,7 @@ Data as long rows `{var1, var2, r}`: `"mark": "rect"`, `"x": {"field": "var1", "
 
 ### plotly
 
-`{"type": "heatmap", "z": matrix, "x": names, "y": names, "zmin": -1, "zmax": 1, "colorscale": "RdBu", "text": matrix, "texttemplate": "%{text:.2f}"}`. Native; hand-written, or `px.imshow(df.corr(), text_auto=".2f", color_continuous_scale="RdBu", zmin=-1, zmax=1)`.
+`{"type": "heatmap", "z": matrix, "x": names, "y": names, "zmin": -1, "zmax": 1, "colorscale": "RdBu", "text": matrix, "texttemplate": "%{text:.2f}"}` (in plotly.js `RdBu` runs from blue at -1 to red at +1; Plotly Express and matplotlib run it from red to blue). Native; hand-written, or `px.imshow(df.corr(), text_auto=".2f", color_continuous_scale="RdBu", zmin=-1, zmax=1)`.
 
 ### chartjs
 
@@ -93,7 +93,7 @@ Hand-written: `heatmap` on category axes with `visualMap` from -1 to 1. See `kb/
 
 ### observable-plot
 
-`cw.py build --chart correlogram --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart correlogram --target observable-plot --data file.csv --x <x> --y <y> --series <row>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 
