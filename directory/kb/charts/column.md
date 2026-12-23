@@ -90,7 +90,7 @@ xychart-beta
     bar [40, 55, 70, 110]
 ```
 
-`cw.py build --chart column --target mermaid --data sales.csv --x quarter --y units`. Keep x categories under about 12 (Mermaid overflows past that). A second `bar [...]` row overlaps rather than groups, so one series per block; for a value label add `showData`-style captions in prose, Mermaid bars have no data labels.
+`cw.py build --chart column --target mermaid --data sales.csv --x quarter --y units`. Keep x categories under about 12 (Mermaid overflows past that). A second `bar [...]` row overlaps rather than groups, so one series per block. `--flag showData` prints the values on the bars. Values below zero need another target: before Mermaid 13 those bars rise like the others.
 
 ### vega-lite
 

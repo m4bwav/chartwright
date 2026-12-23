@@ -8,6 +8,7 @@ last_verified: 2026-09-18
 renderer: python
 tested:
   - Windows 2026-09-18: openpyxl script rendered a workbook; not opened in Excel
+  - Windows 2026-12-22: 9 built charts of known data drawn with LibreOffice 26 and compared with the data; not opened in Excel
 sources: [https://openpyxl.readthedocs.io/en/stable/charts/introduction.html]
 ---
 
@@ -39,6 +40,8 @@ ws.add_chart(chart, "D2"); wb.save("chart.xlsx")
 
 - Stacked: `chart.grouping = "stacked"` (or `"percentStacked"`) and `chart.overlap = 100`.
 - Scatter: `Series(yref, xref, title_from_data=True)` per series; `chart.style` picks a built-in style.
+- Write `chart.x_axis.delete = chart.y_axis.delete = False` and `chart.title.overlay = False`: with openpyxl 3.1.4 and later Excel 365 can leave both axes out and lay the title over the plot (reported in the openpyxl user group, 2024-07-05; the generated scripts have the lines, not opened in Excel here).
+- Bars below zero: `series.invertIfNegative = False`, or Excel fills them with white. Bars and areas: `chart.y_axis.scaling.min = 0` when no value is negative.
 - Colours: `series.graphicalProperties.solidFill = "2A78D6"`; axis titles via `chart.x_axis.title`.
 
 ## Limits

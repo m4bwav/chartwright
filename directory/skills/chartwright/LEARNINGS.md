@@ -6,6 +6,14 @@ Write an entry the moment a real signal happens: a user correction, the same err
 
 ## Active
 
+### L-007 `known-answers-and-pictures` · 2026-12-22 · A builder that runs is not a builder that draws the data
+- Trigger: 85 tests passed while pies dropped rows, months ran from April to September and every bar of a million was a syntax error.
+- Hypothesis: the tests asked whether a string stood in the output, mostly for one tidy file; no test knew what the right chart was.
+- Rule: for each builder, use small files whose right answer is known by hand (repeated rows, an empty cell, a negative value, a million, month names, ISO dates, labels such as 10-11, a comma in a name), check the numbers in the output, then draw it with the real library and look at the picture.
+- Evidence: the number check found 258 odd results on 1.8.0; order, colour direction, invisible first series, hidden bars and time shifts showed only in the pictures.
+- Apply: `RightNumbersTests` in tests/test_cw.py; a new builder or target gets a case in each of its loops and one look at a picture.
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-12-22
+
 ### L-002 · 2026-09-18 · A real README and a Word destination exposed CLI and reference gaps the fixtures never hit
 - Former ID: date-style 20260918-3 (renumbered 2026-10-03, C-20261003-2)
 - Trigger: two fresh-context runs on 2026-09-18 (another project's README; a .docx in a scratch folder), both passing on evidence but each hitting friction.

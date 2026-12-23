@@ -13,7 +13,7 @@ evidence: high
 popularity: core
 status: stable
 support:
-  mermaid: approx
+  mermaid: image
   vega-lite: native
   plotly: native
   chartjs: native
@@ -80,17 +80,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 ### mermaid
 
-`approx`: `xychart` draws negative bars below the axis when the y range spans zero, but bar colour cannot change by sign and horizontal layout puts labels on the wrong side of the bars:
-
-```mermaid
-xychart-beta
-    title "Change vs 2025 (%)"
-    x-axis [Alpha, Beta, Gamma, Delta]
-    y-axis "%" -20 --> 20
-    bar [12, 5, -3, -15]
-```
-
-Hand-written; sort the values first. For coloured sides render the vega-lite recipe and link the image.
+Not in Mermaid as readers have it: up to 12.4.1 `xychart` draws a bar for -15 upwards from the bottom of the plot, like one for +15 (seen on 11.13.0, 12.0.0, 12.3.0 and 12.4.1; right on 13.0.0 and in Obsidian's Pele). GitHub runs 12.3.0. Render the vega-lite recipe and link the image, or use a table with a signed column.
 
 ### vega-lite
 
@@ -140,4 +130,5 @@ Approximate: BarChart with negative values, axis crossing at zero.
 
 ## Notes
 
+- 2026-12-22: the Mermaid recipe is gone. It claimed that negative bars hang below the axis; drawn on five versions, they do so only from 13.0.0 on (chartwright R-20261222-2).
 - 2026-09-17: written from the 2026-09-17 taxonomy research.

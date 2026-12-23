@@ -78,14 +78,14 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 ```mermaid
 radar-beta
-    title "Player profile"
+    title Player profile
     axis a["Speed"], b["Power"], c["Skill"], d["Stamina"], e["Vision"]
     curve alpha["Alpha"]{80, 65, 90, 70, 60}
     curve beta["Beta"]{60, 85, 55, 80, 75}
     max 100
 ```
 
-`cw.py build --chart radar --target mermaid --data players.csv --x attribute --y score --series player`. Needs Mermaid 11.6 or later; on the 11.13 host floor it renders on GitHub, GitLab and Obsidian. `max` fixes the outer ring.
+`cw.py build --chart radar --target mermaid --data players.csv --x attribute --y score --series player`. Needs Mermaid 11.6 or later; so GitHub, GitLab and Obsidian draw it. The title takes no quotes (they are drawn). `max` fixes the outer ring.
 
 ### vega-lite
 

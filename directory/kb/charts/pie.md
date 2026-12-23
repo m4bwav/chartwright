@@ -87,7 +87,7 @@ pie showData
     "Tablet" : 8
 ```
 
-`cw.py build --chart pie --target mermaid --data traffic.csv --x device --y visits`. Slices draw in input order, so sort the data descending first; `showData` prints values; colours come from the theme only.
+`cw.py build --chart pie --target mermaid --data traffic.csv --x device --y visits`. Slices draw in input order, so sort the data descending first; `showData` prints values (`--flag showData`); one line per name, since a second slice with the same name is dropped (the builder adds such rows up); the title takes no quotes; colours come from the theme only.
 
 ### vega-lite
 

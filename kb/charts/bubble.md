@@ -89,15 +89,15 @@ Not drawable in Mermaid. Render with the vega-lite target and link the image.
               "color": {"field": "region", "type": "nominal"}}}
 ```
 
-`cw.py build --chart bubble --target vega-lite --data countries.csv --x income --y life_expectancy --size population [--series region] [--html]`. `size` maps to area by default in Vega-Lite, which is the honest scaling; `"order": {"field": "population", "sort": "descending"}` draws big bubbles first.
+`cw.py build --chart bubble --target vega-lite --data countries.csv --x income --y life_expectancy --series population [--html]`. `size` maps to area by default in Vega-Lite, which is the honest scaling; `"order": {"field": "population", "sort": "descending"}` draws big bubbles first.
 
 ### plotly
 
-`{"type": "scatter", "mode": "markers", "marker": {"size": pop, "sizemode": "area", "sizeref": 2 * max(pop) / 40 ** 2, "sizemin": 4}}`; `px.scatter(df, x=..., y=..., size="population", color="region", size_max=40)` in Python. `cw.py build --chart bubble --target plotly --data countries.csv --x income --y life_expectancy --size population --html`.
+`{"type": "scatter", "mode": "markers", "marker": {"size": pop, "sizemode": "area", "sizeref": 2 * max(pop) / 40 ** 2, "sizemin": 4}}`; `px.scatter(df, x=..., y=..., size="population", color="region", size_max=40)` in Python. `cw.py build --chart bubble --target plotly --data countries.csv --x income --y life_expectancy --series population --html`.
 
 ### chartjs
 
-`{"type": "bubble", "data": {"datasets": [{"label": "Europe", "data": [{"x": 1, "y": 2, "r": 12}]}]}}`: `r` is a radius in pixels, so compute `r = k * sqrt(value)` yourself to keep area proportional. `cw.py build --chart bubble --target chartjs --data countries.csv --x income --y life_expectancy --size population --html`.
+`{"type": "bubble", "data": {"datasets": [{"label": "Europe", "data": [{"x": 1, "y": 2, "r": 12}]}]}}`: `r` is a radius in pixels, so compute `r = k * sqrt(value)` yourself to keep area proportional. `cw.py build --chart bubble --target chartjs --data countries.csv --x income --y life_expectancy --series population --html`.
 
 ### matplotlib
 
@@ -105,19 +105,19 @@ Not drawable in Mermaid. Render with the vega-lite target and link the image.
 
 ### echarts
 
-`cw.py build --chart bubble --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart bubble --target echarts --data file.csv --x <x> --y <y> --series <size> --html` writes the option and page.
 
 ### pptx
 
-`cw.py build --chart bubble --target pptx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
+`cw.py build --chart bubble --target pptx --data file.csv --x <x> --y <y> --series <size> --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
 
 ### quickchart
 
-`cw.py build --chart bubble --target quickchart --data file.csv --x <x> --y <y> [--series <s>]` prints a markdown image line whose URL renders the chart (data is public in the URL).
+`cw.py build --chart bubble --target quickchart --data file.csv --x <x> --y <y> --series <size>` prints a markdown image line whose URL renders the chart (data is public in the URL).
 
 ### xlsx
 
-`cw.py build --chart bubble --target xlsx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
+`cw.py build --chart bubble --target xlsx --data file.csv --x <x> --y <y> --series <size> --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
 
 ### plantuml
 
@@ -125,7 +125,7 @@ Not drawable in Mermaid. Render with the vega-lite target and link the image.
 
 ### observable-plot
 
-`cw.py build --chart bubble --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart bubble --target observable-plot --data file.csv --x <x> --y <y> --series <size>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ### gsheets
 

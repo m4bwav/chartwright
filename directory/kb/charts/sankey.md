@@ -89,7 +89,7 @@ Electricity,Homes,38
 Electricity,Industry,34
 ```
 
-Raw CSV lines, no indentation, quote labels that contain commas. Renders on GitHub, GitLab, Obsidian (11.13 floor). No control over node order or colours beyond theme; still marked experimental by Mermaid, stable in practice since 10.3.
+Raw CSV lines, no indentation, quote labels that contain commas. Drawn on 11.13.0, 12.3.0 (GitHub's version), 13.0.0 and Obsidian's Pele. No control over node order or colours beyond theme; still marked experimental by Mermaid, stable in practice since 10.3.
 
 ### plotly
 
@@ -105,7 +105,7 @@ Raw CSV lines, no indentation, quote labels that contain commas. Renders on GitH
 
 ### echarts
 
-`cw.py build --chart sankey --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart sankey --target echarts --data file.csv --x <x> --y <y> --series <target> --html` writes the option and page.
 
 ### quickchart
 

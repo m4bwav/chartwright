@@ -76,7 +76,7 @@ Caveat: a Venn diagram is a schematic, not a quantitative chart (FT: "generally 
 
 ### mermaid
 
-Mermaid has a `venn-beta` diagram since 11.13.0 (the docs say 11.12.3+). GitHub (11.16.1) and Obsidian before 1.15 (11.13) are at or above that as of 2026-10, so it should render there; not tested on either. Hand-written from https://mermaid.js.org/syntax/venn.html; on older hosts, embed an image.
+Mermaid has a `venn-beta` diagram since 11.13.0 (the docs say 11.12.3+). Drawn on 11.13.0 (Obsidian before 1.15), 12.3.0 (GitHub in 2026-12), 13.0.0 and Obsidian's Pele. Hand-written from https://mermaid.js.org/syntax/venn.html; on older hosts, embed an image.
 
 ### vega-lite
 

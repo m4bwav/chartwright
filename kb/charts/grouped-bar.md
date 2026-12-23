@@ -80,7 +80,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 ### mermaid
 
-`approx`: Mermaid's `xychart` draws several `bar` series overlapping at the same x (issue #5292), not side by side, so smaller values are hidden behind larger ones.
+`approx`: Mermaid's `xychart` draws several `bar` series over each other at the same x, not side by side, so smaller values are hidden behind larger ones (seen on 11.13.0 and 12.3.0; Obsidian's Pele puts them side by side).
 
 ```mermaid
 xychart-beta
@@ -120,31 +120,31 @@ One `{"type": "bar", "name": "2025", "x": regions, "y": values}` trace per serie
 
 ### echarts
 
-`cw.py build --chart grouped-bar --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart grouped-bar --target echarts --data file.csv --x <x> --y <y> --series <group> --html` writes the option and page.
 
 ### pptx
 
-`cw.py build --chart grouped-bar --target pptx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
+`cw.py build --chart grouped-bar --target pptx --data file.csv --x <x> --y <y> --series <group> --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
 
 ### quickchart
 
-`cw.py build --chart grouped-bar --target quickchart --data file.csv --x <x> --y <y> [--series <s>]` prints a markdown image line whose URL renders the chart (data is public in the URL).
+`cw.py build --chart grouped-bar --target quickchart --data file.csv --x <x> --y <y> --series <group>` prints a markdown image line whose URL renders the chart (data is public in the URL).
 
 ### xlsx
 
-`cw.py build --chart grouped-bar --target xlsx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
+`cw.py build --chart grouped-bar --target xlsx --data file.csv --x <x> --y <y> --series <group> --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
 
 ### plantuml
 
-`cw.py build --chart grouped-bar --target plantuml --data file.csv --x <x> --y <y> [--series <s>]` writes an `@startchart` block (PlantUML 1.2026.0+); render with `plantuml -tsvg` or the Kroki URL `cw.py render` prints.
+`cw.py build --chart grouped-bar --target plantuml --data file.csv --x <x> --y <y> --series <group>` writes an `@startchart` block (PlantUML 1.2026.0+); render with `plantuml -tsvg` or the Kroki URL `cw.py render` prints.
 
 ### observable-plot
 
-`cw.py build --chart grouped-bar --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart grouped-bar --target observable-plot --data file.csv --x <x> --y <y> --series <group>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ### gsheets
 
-`cw.py build --chart grouped-bar --target gsheets --data file.csv --x <x> --y <y> [--series <s>] --out chart.json` writes `values` for `spreadsheets.values.update` at A1 and an `addChart` request for `spreadsheets.batchUpdate` (sheetId 0).
+`cw.py build --chart grouped-bar --target gsheets --data file.csv --x <x> --y <y> --series <group> --out chart.json` writes `values` for `spreadsheets.values.update` at A1 and an `addChart` request for `spreadsheets.batchUpdate` (sheetId 0).
 
 ## Notes
 

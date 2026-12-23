@@ -8,6 +8,7 @@ last_verified: 2026-09-18
 renderer: python
 tested:
   - Windows 2026-09-18: python-pptx script rendered a 34 KB deck; not opened in PowerPoint
+  - Windows 2026-12-22: 9 built charts of known data drawn with LibreOffice 26 and compared with the data; not opened in PowerPoint
 sources: [https://python-pptx.readthedocs.io/en/latest/user/charts.html, https://python-pptx.readthedocs.io/en/latest/api/enum/XlChartType.html]
 ---
 
@@ -39,6 +40,7 @@ prs.save("chart.pptx")
 
 - Scatter and bubble use `XyChartData` / `BubbleChartData` with `add_series(name).add_data_point(x, y[, size])`.
 - Colours: `plot.series[i].format.fill.solid(); .fore_color.rgb = RGBColor(0x2a, 0x78, 0xd6)`; data labels: `plot.has_data_labels = True`, `plot.data_labels.number_format`.
+- Bars below zero: `series.invert_if_negative = False`, or PowerPoint fills them with white. Bars and areas: `chart.value_axis.minimum_scale = 0` when no value is negative.
 - Add to an existing deck: `Presentation("deck.pptx")` and pick the slide; charts keep their data sheet embedded, so the reader can edit numbers in PowerPoint.
 
 ## Limits

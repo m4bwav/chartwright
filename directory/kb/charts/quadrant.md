@@ -84,7 +84,7 @@ quadrantChart
     Export: [0.7, 0.6]
 ```
 
-Points are normalised to 0..1 on both axes. `cw.py build --chart quadrant --target mermaid --data items.csv --x effort --y impact --series name` emits the points (pre-scale the columns to 0..1); add the axis and quadrant labels by hand.
+Points are normalised to 0..1 on both axes. `cw.py build --chart quadrant --target mermaid --data items.csv --x effort --y impact --series name` emits the points (pre-scale the columns to 0..1, the builder stops otherwise); add the axis and quadrant labels by hand.
 
 ### vega-lite
 

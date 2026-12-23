@@ -14,15 +14,41 @@
   "topic": "chart type selection evidence and the chart menus, syntax and versions of Mermaid, Vega-Lite, Plotly, Chart.js and matplotlib; how agents choose and build charts",
   "tier": "fast",
   "interval_days": 3,
-  "last_checked": "2026-12-21",
-  "next_due": "2026-12-24",
-  "verify_at_use": false,
-  "volatile_claims": [],
+  "last_checked": "2026-12-22",
+  "next_due": null,
+  "verify_at_use": true,
+  "volatile_claims": [
+    {
+      "claim": "GitHub draws Mermaid blocks with 12.3.0 (kb/targets/mermaid.md; the script of viewscreen.githubusercontent.com/markdown/mermaid names it)",
+      "checked": "2026-12-22",
+      "recheck_days": 30.0
+    },
+    {
+      "claim": "GitLab 19.7 ships Mermaid 12.4.1 and 19.0 to 19.3 ship 11.13.0 (kb/targets/mermaid.md; package.json of the release tag)",
+      "checked": "2026-12-22",
+      "recheck_days": 30.0
+    },
+    {
+      "claim": "plotly.js 4.3.1, which cw.py loads, has no known security hole that a later release fixes; newest is 4.4.0 (scripts/cw.py HTML_PLOTLY)",
+      "checked": "2026-12-22",
+      "recheck_days": 14.0
+    },
+    {
+      "claim": "Generated Vega-Lite pages work on vega@6, vega-lite@6 and vega-embed@7; vega-embed 8.0.0 is out (scripts/cw.py HTML_VL)",
+      "checked": "2026-12-22",
+      "recheck_days": 30.0
+    },
+    {
+      "claim": "Before Mermaid 13 xychart draws negative bars upwards, and the legend of named series needs 11.17.0 (kb/targets/mermaid.md)",
+      "checked": "2026-12-22",
+      "recheck_days": 90.0
+    }
+  ],
   "contradiction": null,
   "events": [],
   "streak": {
     "quiet": 0,
-    "pinned_min": 2,
+    "pinned_min": 0,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -86,13 +112,19 @@
       "m": 0.3,
       "interval_after": 3,
       "note": "Vega 6.4.2/6.4.3 and plotly.js 4.2/4.3 security fixes: plotly page pin 4.1.2 to 4.3.1; Mermaid 13 command and defaults; mermaid-cli 12.2.0; cost: searches 2 · fetches 40 · tool calls 11"
+    },
+    {
+      "date": "2026-12-22",
+      "m": 0.5,
+      "interval_after": null,
+      "note": "GitHub runs Mermaid 12.3.0, legend of named series 11.17, donut hole 11.16, negative bars wrong before 13 (0.5); builder checked against known answers and corrected in every target; plotly.js 4.4.0, vega-embed 8.0.0 noted; cost: searches 3 · fetches 215 · tool calls 160"
     }
   ],
   "counts": {
-    "learnings": 1,
-    "changes": 6,
-    "research": 9,
-    "tests": 5
+    "learnings": 7,
+    "changes": 32,
+    "research": 27,
+    "tests": 8
   },
   "consolidate_every": 25,
   "tests": {

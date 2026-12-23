@@ -91,7 +91,7 @@ Hand-written (no builder). For several years add `"row": {"field": "date", "time
 
 ### plotly
 
-`approx`: compute week-of-year and weekday columns in Python, pivot to a 7 by 53 matrix, then `{"type": "heatmap", "z": matrix, "x": weeks, "y": weekdays, "xgap": 2, "ygap": 2, "colorscale": "Greens"}`. Month labels need manual `xaxis.tickvals`. Hand-written.
+`approx`: compute week-of-year and weekday columns in Python, pivot to a 7 by 53 matrix, then `{"type": "heatmap", "z": matrix, "x": weeks, "y": weekdays, "xgap": 2, "ygap": 2, "colorscale": "Greens", "reversescale": true}`. Month labels need manual `xaxis.tickvals`. Hand-written.
 
 ### chartjs
 

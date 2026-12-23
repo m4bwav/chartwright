@@ -13,7 +13,7 @@ evidence: medium
 popularity: core
 status: stable
 support:
-  mermaid: approx
+  mermaid: native
   vega-lite: native
   plotly: native
   chartjs: native
@@ -75,7 +75,16 @@ sources: [https://eagereyes.org/pie-charts, https://github.com/Financial-Times/c
 
 ### mermaid
 
-Mermaid `pie` has no hole, so `cw.py build --chart donut --target mermaid --data traffic.csv --x device --y visits` emits a pie (`approx`); put the headline number in the title (`title Traffic by device (12.4k visits)`).
+```mermaid
+%%{init: {"pie": {"donutHole": 0.5}}}%%
+pie
+    title Traffic by device (12.4k visits)
+    "Mobile" : 58
+    "Desktop" : 34
+    "Tablet" : 8
+```
+
+`cw.py build --chart donut --target mermaid --data traffic.csv --x device --y visits`. The hole needs Mermaid 11.16.0 or later (GitHub has 12.3.0, GitLab from 19.4); older hosts draw a plain pie. Nothing can stand in the hole, so the headline number goes into the title.
 
 ### vega-lite
 

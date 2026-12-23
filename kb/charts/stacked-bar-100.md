@@ -107,11 +107,11 @@ Hand-written: compute `shares = values / values.sum(axis=0)`, then `ax.bar(cats,
 
 ### echarts
 
-`cw.py build --chart stacked-bar-100 --target echarts --data file.csv --x <x> --y <y> [--series <s>] --html` writes the option and page.
+`cw.py build --chart stacked-bar-100 --target echarts --data file.csv --x <x> --y <y> --series <part> --html` writes the option and page.
 
 ### pptx
 
-`cw.py build --chart stacked-bar-100 --target pptx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
+`cw.py build --chart stacked-bar-100 --target pptx --data file.csv --x <x> --y <y> --series <part> --out chart.py --png chart.pptx` then `cw.py render --target pptx --in chart.py --out chart.pptx` (editable native chart).
 
 ### quickchart
 
@@ -119,15 +119,15 @@ Approximate: pre-computed shares as a stacked bar; write the Chart.js config by 
 
 ### xlsx
 
-`cw.py build --chart stacked-bar-100 --target xlsx --data file.csv --x <x> --y <y> [--series <s>] --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
+`cw.py build --chart stacked-bar-100 --target xlsx --data file.csv --x <x> --y <y> --series <part> --out chart.py --png chart.xlsx` then `cw.py render --target xlsx --in chart.py --out chart.xlsx` (data sheet plus editable chart).
 
 ### observable-plot
 
-`cw.py build --chart stacked-bar-100 --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart stacked-bar-100 --target observable-plot --data file.csv --x <x> --y <y> --series <part>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ### gsheets
 
-`cw.py build --chart stacked-bar-100 --target gsheets --data file.csv --x <x> --y <y> [--series <s>] --out chart.json` writes `values` for `spreadsheets.values.update` at A1 and an `addChart` request for `spreadsheets.batchUpdate` (sheetId 0).
+`cw.py build --chart stacked-bar-100 --target gsheets --data file.csv --x <x> --y <y> --series <part> --out chart.json` writes `values` for `spreadsheets.values.update` at A1 and an `addChart` request for `spreadsheets.batchUpdate` (sheetId 0).
 
 ## Notes
 

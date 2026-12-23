@@ -30,9 +30,9 @@ Support: N native, A approximate, I image only, . none. Target columns in order:
 | [dendrogram](charts/dendrogram.md) | hierarchy | How do items cluster together, and at what distance do the clusters merge? | hier,q q+ | -/100 | l | niche | .AIAIIAINAAI..AI |
 | [density-2d](charts/density-2d.md) | correlation | Where do two continuous variables concentrate together, and how many modes does the joint distribution have? | q,q | 3/- | m | common | ..IAIININ.NI..AI |
 | [density](charts/density.md) | distribution | What is the smooth shape of one numeric variable, and how do two or three groups' shapes compare? | q q,n | 3/- | m | common | A.IAIINIA.AI..NI |
-| [diverging-bar](charts/diverging-bar.md) | deviation | Which categories are above or below a reference (zero, target, average), and by how much? | n,q o,q time,q | 1/30 | h | core | N.IAIINAN.NAA.NA |
+| [diverging-bar](charts/diverging-bar.md) | deviation | Which categories are above or below a reference (zero, target, average), and by how much? | n,q o,q time,q | 1/30 | h | core | N.IAIININ.NAA.NA |
 | [diverging-stacked-bar](charts/diverging-stacked-bar.md) | deviation | How does agreement compare to disagreement across survey items, with the neutral answers centred? | n,o,q o,o,q | 7/20 | m | common | N.IIIINIA.NI..AI |
-| [donut](charts/donut.md) | part-to-whole | How big is each slice of one whole, with a headline figure in the centre? | n,q | -/5 | m | core | N.ININNA..NNN.NN |
+| [donut](charts/donut.md) | part-to-whole | How big is each slice of one whole, with a headline figure in the centre? | n,q | -/5 | m | core | N.ININNN..NNN.NN |
 | [dot-density-map](charts/dot-density-map.md) | spatial | How is a population or set of events spread across space? | geo,q geo,q,n q,q q,q,n | 4/- | l | common | ..INIIA.N.AI..AI |
 | [dot-plot](charts/dot-plot.md) | magnitude | What is each category's value, and how do a few values per category compare, when the baseline need not be zero? | n,q n,q+ n,q*n o,q | 4/40 | h | rising | A.IAIININANI..NI |
 | [dumbbell](charts/dumbbell.md) | deviation | How far apart are two values per category, and which way did each move? | n,q,q n,o,q | 2/30 | m | rising | A.IAIININ.NAA.NA |
@@ -96,22 +96,22 @@ deviation, correlation, ranking, distribution, change-over-time, magnitude, part
 
 ## Targets
 
-- **[chartjs](targets/chartjs.md)** (web): Web, canvas (Chart.js); renders in any web page, React/Vue wrappers, QuickChart URL images, chartjs-node-canvas headless PNG; renderer `none`; tested: Windows 2026-09-18
+- **[chartjs](targets/chartjs.md)** (web): Web, canvas (Chart.js); renders in any web page, React/Vue wrappers, QuickChart URL images, chartjs-node-canvas headless PNG; renderer `none`; tested: Windows 2026-09-18; Windows 2026-12-22
 - **[d2](targets/d2.md)** (markdown): D2 diagram (node-and-edge only); renders in d2 CLI, play.d2lang.com, Kroki, Obsidian (D2 plugin), VS Code (D2 extension); renderer `d2`; untested anywhere
 - **[docx](targets/docx.md)** (office): Word document (PNG via python-docx); renders in Microsoft Word, LibreOffice Writer, Google Docs (imported .docx), Pages; renderer `python`; tested: Windows 2026-09-18
 - **[echarts](targets/echarts.md)** (web): Web, interactive (Apache ECharts); renders in any web page, dashboards, Vue/React wrappers, server-side SVG via Node SSR; renderer `none`; tested: Windows 2026-09-18
 - **[gdocs](targets/gdocs.md)** (office): Google Docs (images via HTML import or Drive upload); renders in Google Docs; renderer `none`; tested: Windows 2026-09-18
 - **[gsheets](targets/gsheets.md)** (office): Google Sheets native chart (Sheets API EmbeddedChart); renders in Google Sheets, Google Docs and Slides (linked Sheets chart); renderer `none`; untested anywhere
 - **[matplotlib](targets/matplotlib.md)** (image): Static image via Python (matplotlib and friends); renders in PNG/SVG/PDF files for Word, Google Docs, PowerPoint, Slack, email, LaTeX, any markdown as an image link; renderer `python`; tested: Windows 2026-09-18
-- **[mermaid](targets/mermaid.md)** (markdown): Markdown (Mermaid); renders in GitHub, GitLab, Obsidian, VS Code, Notion, Azure DevOps Wiki, Docusaurus, MkDocs Material; renderer `mmdc`; tested: Windows 2026-09-18
-- **[observable-plot](targets/observable-plot.md)** (web): Observable Plot (web, SVG marks); renders in any web page, Observable notebooks and Framework, React and Svelte apps, Node with jsdom; renderer `browser`; untested anywhere
-- **[plantuml](targets/plantuml.md)** (markdown): PlantUML chart (@startchart); renders in PlantUML 1.2026.0+, Kroki, IntelliJ and VS Code PlantUML plugins, Confluence (PlantUML app), Asciidoctor Diagram; renderer `plantuml`; untested anywhere
-- **[plotly](targets/plotly.md)** (web): Web, interactive (Plotly); renders in any web page via plotly.js, Jupyter and Dash via plotly.py, static PNG via kaleido 1.x (needs Chrome); renderer `none`; tested: Windows 2026-09-18; Windows 2026-12-21
-- **[pptx](targets/pptx.md)** (office): PowerPoint native chart (python-pptx); renders in PowerPoint, Keynote and Google Slides (imported .pptx), LibreOffice Impress; renderer `python`; tested: Windows 2026-09-18
+- **[mermaid](targets/mermaid.md)** (markdown): Markdown (Mermaid); renders in GitHub, GitLab, Obsidian, VS Code, Notion, Azure DevOps Wiki, Docusaurus, MkDocs Material; renderer `mmdc`; tested: Windows 2026-09-18; Windows 2026-12-22
+- **[observable-plot](targets/observable-plot.md)** (web): Observable Plot (web, SVG marks); renders in any web page, Observable notebooks and Framework, React and Svelte apps, Node with jsdom; renderer `browser`; tested: Windows 2026-12-22
+- **[plantuml](targets/plantuml.md)** (markdown): PlantUML chart (@startchart); renders in PlantUML 1.2026.0+, Kroki, IntelliJ and VS Code PlantUML plugins, Confluence (PlantUML app), Asciidoctor Diagram; renderer `plantuml`; tested: Kroki 2026-12-22
+- **[plotly](targets/plotly.md)** (web): Web, interactive (Plotly); renders in any web page via plotly.js, Jupyter and Dash via plotly.py, static PNG via kaleido 1.x (needs Chrome); renderer `none`; tested: Windows 2026-09-18; Windows 2026-12-21; Windows 2026-12-22
+- **[pptx](targets/pptx.md)** (office): PowerPoint native chart (python-pptx); renders in PowerPoint, Keynote and Google Slides (imported .pptx), LibreOffice Impress; renderer `python`; tested: Windows 2026-09-18; Windows 2026-12-22
 - **[quickchart](targets/quickchart.md)** (image): Chart as a URL image (QuickChart); renders in any place that shows an image URL: chat messages, Slack, email, GitHub comments, Notion, wikis; renderer `none`; tested: Windows 2026-09-18
 - **[terminal](targets/terminal.md)** (terminal): Terminal and plain chat (Unicode); renders in any terminal, chat replies with no image support, commit messages, log output, Slack code blocks; renderer `none`; tested: Windows 2026-09-18
 - **[vega-lite](targets/vega-lite.md)** (web): Web and static images (Vega-Lite); renders in any web page via vega-embed, Obsidian (obsidian-vega plugin), Jupyter (Altair), static SVG/PNG/PDF via vl-convert, Kroki; renderer `vl_convert`; tested: Windows 2026-09-18
-- **[xlsx](targets/xlsx.md)** (office): Excel native chart (openpyxl); renders in Excel, LibreOffice Calc, Google Sheets (imported .xlsx); renderer `python`; tested: Windows 2026-09-18
+- **[xlsx](targets/xlsx.md)** (office): Excel native chart (openpyxl); renders in Excel, LibreOffice Calc, Google Sheets (imported .xlsx); renderer `python`; tested: Windows 2026-09-18; Windows 2026-12-22
 
 ## Rules
 

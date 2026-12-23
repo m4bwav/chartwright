@@ -14,7 +14,7 @@ This folder sits outside the chartwright repository on purpose: on 2026-10-03 an
 
 ## Summary
 
-Written with the wikiwright skill (0.9.0). Ten pages plus sidebar and footer, wiki commit `63c3f7d` on https://github.com/m4bwav/chartwright/wiki, pushed over Mark's placeholder Home page (plain fast-forward). `wikiwright.py live`: 10 pages, 0 failures, sidebar and footer render, 23 anchor links fine. `check --version 0.8.4`: 0 errors. `outputs` (both saved outputs): 83 checked, 0 missing, 8 skipped (Claude Code commands, hand-run transcripts, usage synopsis, release command). `snippets`: 1 block checked, 5 commands. `tells.py --wiki`: 0 strong on every page, 7 weak (sentences of 31 to 34 words, two "rather than", one repeated opening).
+Written with the wikiwright skill (0.9.0). Ten pages plus sidebar and footer, wiki commit `63c3f7d` on https://github.com/m4bwav/chartwright/wiki, pushed over the placeholder Home page (plain fast-forward). `wikiwright.py live`: 10 pages, 0 failures, sidebar and footer render, 23 anchor links fine. `check --version 0.8.4`: 0 errors. `outputs` (both saved outputs): 83 checked, 0 missing, 8 skipped (Claude Code commands, hand-run transcripts, usage synopsis, release command). `snippets`: 1 block checked, 5 commands. `tells.py --wiki`: 0 strong on every page, 7 weak (sentences of 31 to 34 words, two "rather than", one repeated opening).
 
 Pages: Home, Getting-Started, How-The-Skills-Work, How-Charts-Are-Picked-And-Built, Render-Targets, Commands, Recipes, Versions-and-Upgrading, FAQ, Development, _Sidebar, _Footer.
 

@@ -3,8 +3,8 @@
 Rendering tests skip when the renderer (vl_convert, matplotlib, mmdc/npx) is absent, so the
 suite passes on a bare machine and proves more where the tools exist.
 """
-import io, json, os, re, shutil, subprocess, sys, tempfile, unittest
-from contextlib import redirect_stdout
+import argparse, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -179,7 +179,7 @@ class BuildTests(unittest.TestCase):
         out = self.build("--chart", "line", "--target", "mermaid", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--series", "product", "--flag", "namedSeries")
         self.assertIn("xychart\n", out)
         self.assertIn('line "A" [120, 95, 60]', out)
-        self.assertNotIn("%%", out)
+        self.assertNotIn("%% series", out)
 
     def test_terminal_sparkline_and_bars(self):
         out = self.build("--chart", "line", "--target", "terminal", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price")
@@ -224,7 +224,8 @@ class BuildTests(unittest.TestCase):
 
     def test_mermaid_pie_and_sankey(self):
         out = self.build("--chart", "pie", "--target", "mermaid", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales")
-        self.assertIn('"North" : 120', out)
+        for part in ('"North" : 200', '"South" : 225', '"East" : 130'):  # two rows each: Mermaid keeps the first of two slices with one name
+            self.assertIn(part, out)
         out = self.build("--chart", "sankey", "--target", "mermaid", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--series", "product")
         self.assertIn("sankey-beta", out)
         self.assertIn("North,A,120", out)
@@ -391,7 +392,7 @@ class NewTargetTests(unittest.TestCase):
     def test_observable_plot_snippet_and_page(self):
         out = self.build("--chart", "line", "--target", "observable-plot", "--data", str(FIX / "prices.csv"), "--x", "date", "--y", "price")
         self.assertIn('new Date("2026-01-01")', out)
-        self.assertIn('Plot.lineY(data, {x: "x", y: "y"})', out)
+        self.assertIn('Plot.lineY(data, {x: "x", y: "y", marker: true})', out)
         out = self.build("--chart", "grouped-bar", "--target", "observable-plot", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--series", "product")
         self.assertIn('fx: "x"', out)
         self.assertIn("color: {legend: true}", out)
@@ -482,9 +483,11 @@ class NewTargetTests(unittest.TestCase):
 
     def test_tested_command_roundtrip(self):
         target = ROOT / "kb" / "targets" / "plantuml.md"
-        original = target.read_text(encoding="utf-8")
-        self.assertIn("tested: untested", original)
+        original = target.read_bytes()
+        untested, n = re.subn(r"^tested:.*?^(?=sources:)", "tested: untested" + chr(10), target.read_text(encoding="utf-8"), flags=re.M | re.S)
+        self.assertEqual(n, 1)
         try:
+            target.write_text(untested, encoding="utf-8")
             rc, out = run("tested", "plantuml", "--platform", "macOS", "rendered chart.svg with plantuml 1.2026.1 and opened it")
             self.assertEqual(rc, 0, out)
             text = target.read_text(encoding="utf-8")
@@ -492,7 +495,7 @@ class NewTargetTests(unittest.TestCase):
             self.assertIn("tested on macOS", text)
             self.assertIsInstance(cw.targets()["plantuml"]["tested"], list)
         finally:
-            target.write_text(original, encoding="utf-8")
+            target.write_bytes(original)
 
     def test_global_flags_after_subcommand(self):
         buf = io.StringIO()
@@ -899,6 +902,212 @@ class TableTests(unittest.TestCase):
         self.assertEqual(drift(shade("rent", domain=[1, 2]), shade("rent", domain=[1, 3])), ["colour-scale-drift"])
         self.assertEqual(drift(shade("rent", domain=[1, 2]), shade("rent", domain=[1, 2])), [])
         self.assertEqual(drift(shade("rent"), shade("age")), [])
+
+
+class RightNumbersTests(unittest.TestCase):
+    """Small files whose right chart is known by hand, for every target that can draw them."""
+
+    REPEATED = "region,sales\nNorth,120\nNorth,80\nSouth,95\nSouth,130\n"  # 200 and 225
+    MONTHS = "month,v\nJan,1200000\nFeb,\nMar,1500000\nApr,900000\n"
+    BUBBLES = "x,y,s\n1,10,5\n2,20,20\n2,30,40\n"
+    SPREAD = "g,v\na,1\na,2\na,9\nb,3\nb,4\nb,5\n"
+    SIGNS = "k,v\nA,5\nB,-3\n"
+    AGES = "age,n\n0-9,4\n10-11,7\n12-13,5\n"
+    SALES = (FIX / "sales.csv").read_text(encoding="utf-8")
+    PRICES = (FIX / "prices.csv").read_text(encoding="utf-8")
+    BY_PRODUCT = {"x": "region", "y": "sales"}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def call(self, text, chart, target, *more, x=None, y=None):
+        """exit code, stdout, stderr; x and y are the first two columns unless given"""
+        path = self.tmp / "in.csv"
+        path.write_text(text, encoding="utf-8")
+        cols = text.split("\n")[0].split(",")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc, out = run("build", "--chart", chart, "--target", target, "--data", str(path), "--x", x or cols[0], "--y", y or cols[1], *more)
+        return rc, out, err.getvalue()
+
+    def make(self, *a, **k):
+        rc, out, err = self.call(*a, **k)
+        self.assertEqual(rc, 0, out + err)
+        return out
+
+    def test_mermaid_numbers_from_a_million_up(self):
+        rc, out, err = self.call(self.MONTHS, "line", "mermaid")
+        self.assertIn("line [1200000, 0, 1500000, 900000]", out)  # an exponent is a syntax error there
+        self.assertIn("1 missing value written as 0", err)
+        self.assertNotIn("note:", out)  # stdout is the chart and nothing else
+
+    def test_mermaid_colours_labels_and_titles(self):
+        out = self.make(self.SALES, "line", "mermaid", "--series", "product", **self.BY_PRODUCT)
+        self.assertIn("plotColorPalette", out)
+        self.assertIn('line "A" [120, 95, 60]', out)
+        self.assertIn("showDataLabel", self.make(self.REPEATED, "bar", "mermaid", "--flag", "showData"))
+        self.assertIn("title Sales up", self.make(self.REPEATED, "pie", "mermaid", "--title", "Sales up"))  # quotes would be drawn
+        self.assertIn("donutHole", self.make(self.REPEATED, "donut", "mermaid"))
+        self.assertIn('"Coal, hard",Power,3', self.make('a,v,b\n"Coal, hard",3,Power\n', "sankey", "mermaid", "--series", "b"))
+
+    def test_mermaid_says_what_it_cannot_draw(self):
+        self.assertIn("negative bar", self.call(self.SIGNS, "bar", "mermaid")[2])
+        self.assertIn("over each other", self.call(self.SALES, "grouped-bar", "mermaid", "--series", "product", **self.BY_PRODUCT)[2])
+        self.assertEqual(self.call("x,y,n\n3,0.4,a\n", "quadrant", "mermaid", "--series", "n")[0], 1)  # points are 0 to 1
+
+    def test_repeated_rows_are_added_up_in_every_target(self):
+        for target in ("mermaid", "plotly", "chartjs", "echarts", "matplotlib", "pptx", "xlsx", "gsheets", "observable-plot", "terminal", "plantuml", "vega-lite"):
+            for chart in ("bar",) if target in ("terminal", "plantuml", "observable-plot") else ("bar", "pie"):
+                out = self.make(self.REPEATED, chart, target)
+                self.assertRegex(out, r"\b200\b", f"{chart} {target}")
+                self.assertRegex(out, r"\b225\b", f"{chart} {target}")
+                self.assertNotRegex(out, r"\b(80|95|130)\.0\b|[ \[](80|95|130)[,\]]", f"{chart} {target}")
+
+    def test_rows_stay_rows_where_each_is_a_mark(self):
+        for target in ("vega-lite", "plotly", "chartjs", "echarts", "matplotlib", "pptx", "xlsx", "gsheets", "observable-plot", "plantuml"):
+            out = self.make(self.BUBBLES, "scatter", target)
+            self.assertRegex(out, r"\b20\b", target)
+            self.assertRegex(out, r"\b30\b", target)
+            self.assertNotIn("50.0", out, target)  # 20 + 30
+        box = json.loads(self.make(self.SPREAD, "boxplot", "plotly"))["data"][0]
+        self.assertEqual((box["x"], box["y"]), (list("aaabbb"), [1, 2, 9, 3, 4, 5]))
+        self.assertEqual(len(json.loads(self.make(self.SPREAD, "boxplot", "vega-lite"))["data"]["values"]), 6)
+
+    def test_vega_lite_order_gaps_and_dates(self):
+        spec = json.loads(self.make(self.MONTHS, "line", "vega-lite"))
+        self.assertIn("sort", spec["encoding"]["x"])
+        self.assertIsNone(spec["encoding"]["x"]["sort"])  # file order, not April, February, January
+        self.assertIsNone(spec["data"]["values"][1]["v"])
+        spec = json.loads(self.make("q,v\n2026-Q1,1\n2026-Q2,2\n", "line", "vega-lite"))
+        self.assertNotEqual(spec["encoding"]["x"]["type"], "temporal")  # no browser reads 2026-Q1 as a date
+        spec = json.loads(self.make(self.PRICES, "line", "vega-lite"))
+        self.assertEqual(spec["encoding"]["x"]["type"], "temporal")
+        self.assertIn("utc", json.dumps(spec["encoding"]["x"]))
+        spec = json.loads(self.make("month,v,shop\nJan,1,a\nFeb,2,a\nMar,3,a\nJan,3,b\nFeb,2,b\nMar,1,b\n", "grouped-bar", "vega-lite", "--series", "shop"))
+        self.assertIsNone(spec["encoding"]["x"]["sort"])
+        self.assertIn("utcweek", self.make(self.PRICES, "calendar-heatmap", "vega-lite"))
+
+    def test_bubble_sizes_reach_the_chart(self):
+        for target in ("vega-lite", "plotly", "chartjs", "echarts", "pptx", "xlsx", "observable-plot"):
+            size = {"chartjs": r'"r": 20'}.get(target, r"\b40\b")  # Chart.js takes a radius: the largest is 20 px
+            self.assertRegex(self.make(self.BUBBLES, "bubble", target, "--series", "s"), size, target)
+        radii = [p["r"] for p in json.loads(self.make(self.BUBBLES, "bubble", "chartjs", "--series", "s"))["data"]["datasets"][0]["data"]]
+        self.assertAlmostEqual((radii[1] / radii[2]) ** 2, 20 / 40, places=1)  # the area follows the value, not the radius
+        rc, out, _ = self.call(self.BUBBLES, "bubble", "plotly")
+        self.assertEqual(rc, 1)
+        self.assertIn("needs --series <size column>", out)
+
+    def test_plotly_axes_and_dark_for_high(self):
+        self.assertEqual(json.loads(self.make(self.AGES, "column", "plotly"))["layout"]["xaxis"]["type"], "category")  # 10-11 is a date to Plotly
+        fig = json.loads(self.make(self.SALES, "heatmap", "plotly", "--series", "product", **self.BY_PRODUCT))
+        self.assertIs(fig["data"][0]["reversescale"], True)
+
+    def test_bars_and_areas_start_at_zero(self):
+        self.assertTrue(json.loads(self.make(self.PRICES, "area", "chartjs"))["options"]["scales"]["y"]["beginAtZero"])
+        self.assertIn("minimum_scale = 0", self.make(self.PRICES, "area", "pptx"))
+        self.assertNotIn("minimum_scale", self.make(self.SIGNS, "column", "pptx"))
+        self.assertIn("scaling.min = 0", self.make(self.PRICES, "column", "xlsx"))
+        chart = json.loads(self.make(self.REPEATED, "bar", "gsheets"))["requests"][0]["addChart"]["chart"]["spec"]["basicChart"]
+        self.assertEqual({s["targetAxis"] for s in chart["series"]}, {"BOTTOM_AXIS"})  # the API refuses LEFT_AXIS for a BAR series
+        low = {a["position"]: a.get("viewWindowOptions", {}).get("viewWindowMin") for a in chart["axis"]}
+        self.assertEqual(low, {"LEFT_AXIS": None, "BOTTOM_AXIS": 0})
+
+    def test_negative_bars(self):
+        self.assertIn("invert_if_negative = False", self.make(self.SIGNS, "column", "pptx"))
+        self.assertIn("invertIfNegative = False", self.make(self.SIGNS, "column", "xlsx"))
+        self.assertIn('v-axis "v" -3 --> 5', self.make(self.SIGNS, "bar", "plantuml"))
+
+    def test_plantuml_series_colours_and_commas(self):
+        out = self.make(self.SALES, "bar", "plantuml", "--series", "product", **self.BY_PRODUCT)
+        self.assertEqual(len(set(re.findall(r"#[0-9a-f]{6}", out))), 2, out)
+        rc, out, err = self.call('k,v\n"Paris, TX",5\nRome,3\n', "bar", "plantuml")
+        self.assertIn("h-axis [Paris; TX, Rome]", out)
+        self.assertIn("comma", err)
+
+    def test_observable_plot_dates_have_no_text_domain(self):
+        self.assertNotIn("domain", self.make(self.PRICES, "line", "observable-plot"))
+        self.assertIn('domain: ["Jan", "Feb", "Mar", "Apr"]', self.make(self.MONTHS, "line", "observable-plot"))
+
+    def test_an_empty_cell_is_a_gap(self):
+        self.assertIn("nan", self.make(self.MONTHS, "line", "matplotlib"))
+        self.assertIn("no value", self.make(self.MONTHS, "bar", "terminal"))
+        self.assertIsNone(json.loads(self.make(self.MONTHS, "line", "chartjs"))["data"]["datasets"][0]["data"][1])
+
+    def test_scripts_run(self):
+        for target, module, ending in (("pptx", "pptx", "pptx"), ("xlsx", "openpyxl", "xlsx"), ("matplotlib", "matplotlib", "png")):
+            try:
+                __import__(module)
+            except ImportError:
+                continue
+            for chart, text, more in (("scatter", self.BUBBLES, ()), ("bubble", self.BUBBLES, ("--series", "s")), ("column", self.SIGNS, ()), ("line", self.MONTHS, ())):
+                if target == "matplotlib" and chart == "bubble":
+                    continue
+                file, script = self.tmp / f"{chart}.{ending}", self.tmp / "s.py"
+                script.write_text(self.make(text, chart, target, *more, "--png", str(file)), encoding="utf-8")
+                done = subprocess.run([sys.executable, str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+                self.assertEqual(done.returncode, 0, f"{target} {chart}: {done.stdout}")
+                self.assertTrue(file.exists())
+
+    def test_columns_that_are_missing(self):
+        path = self.tmp / "v.csv"
+        path.write_text("v\n1\n2\n2\n", encoding="utf-8")
+        rc, out = run("build", "--chart", "histogram", "--target", "vega-lite", "--data", str(path), "--x", "v")
+        self.assertEqual(rc, 0, out)
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as stop, redirect_stderr(err):
+            run("build", "--chart", "line", "--target", "vega-lite", "--data", str(path), "--x", "v")
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("--y", err.getvalue())
+        rc, out, _ = self.call(self.SALES, "heatmap", "echarts", **self.BY_PRODUCT)
+        self.assertEqual(rc, 1)
+        self.assertIn("note: heatmap needs --series <row column>", out)
+
+    def test_render_takes_a_relative_input(self):
+        (self.tmp / "out").mkdir()  # the script runs in the output folder, so its own path must not be read from there
+        (self.tmp / "s.py").write_text("open('a.png', 'wb').write(b'x')", encoding="utf-8")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/cw.py"), "--strict", "render", "--target", "matplotlib", "--in", "s.py",
+                               "--out", str(self.tmp / "out" / "a.png")], cwd=str(self.tmp), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertTrue((self.tmp / "out" / "a.png").exists())
+
+    def test_label_order_and_even_dates_lint(self):
+        def codes(x, labels):
+            rows = [{"k": k, "v": i} for i, k in enumerate(labels)]
+            return {f["code"] for f in cw.lint_vega_lite({"mark": "line", "title": "t", "data": {"values": rows},
+                    "encoding": {"x": {"field": "k", **x}, "y": {"field": "v", "type": "quantitative"}}})}
+        months = ["Jan", "Feb", "Mar", "Apr"]
+        self.assertIn("label-order", codes({"type": "nominal"}, months))
+        self.assertNotIn("label-order", codes({"type": "nominal", "sort": None}, months))
+        self.assertNotIn("label-order", codes({"type": "nominal"}, ["b", "a", "d", "c"]))
+        self.assertNotIn("uneven-time", codes({"type": "ordinal"}, ["2020", "2021", "2022", "2023"]))
+        self.assertIn("uneven-time", codes({"type": "ordinal"}, ["2020", "2021", "2025", "2026"]))
+
+
+class HelpTests(unittest.TestCase):
+    def silent(self, parser, path):
+        out = []
+        for act in parser._actions:
+            if isinstance(act, argparse._SubParsersAction):
+                told = {c.dest for c in act._choices_actions if c.help}
+                for name, sub in act.choices.items():
+                    out += [f"{path} {name}"] * (name not in told) + self.silent(sub, f"{path} {name}")
+            elif not act.help:
+                out.append(f"{path} {'/'.join(act.option_strings) or act.dest}")
+        return out
+
+    def test_every_command_and_option_says_what_it_does(self):
+        self.assertEqual(self.silent(cw._parser(), "cw.py"), [])
+
+    def test_so_does_the_gallery_script(self):
+        sys.path.insert(0, str(ROOT / "dev"))
+        import build_gallery
+        with mock.patch.object(argparse.ArgumentParser, "parse_args", autospec=True, side_effect=lambda parser, argv=None: (_ for _ in ()).throw(LookupError(parser))):
+            with self.assertRaises(LookupError) as caught:
+                build_gallery.main(["check"])
+        self.assertEqual(self.silent(caught.exception.args[0], "build_gallery.py"), [])
 
 
 class DirectoryTests(unittest.TestCase):
