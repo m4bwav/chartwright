@@ -2704,17 +2704,19 @@ def lint_colour_vision(spec: dict) -> list[dict]:
             sc = c["scale"] if isinstance(c.get("scale"), dict) else {}
             kind = c.get("type") or ("quantitative" if c.get("aggregate") or c.get("bin") else "nominal")
             names = {str(r[c["field"]]) for r in rows if r.get(c["field"]) is not None}
-            count = len(sc["domain"]) if isinstance(sc.get("domain"), list) else len(names)
+            domain = sc["domain"] if isinstance(sc.get("domain"), list) else None
             pal = sc.get("range") or sc.get("scheme") or (default if kind == "nominal" else None)
             pal = pal.get("name", pal.get("scheme")) if isinstance(pal, dict) else pal
             if isinstance(pal, str):
-                h = _SCHEME_HEX.get(pal.lower(), "") if count else ""  # rows behind a url: how many colours show is unknown
+                h = _SCHEME_HEX.get(pal.lower(), "") if domain or names else ""  # rows behind a url: how many colours show is unknown
                 pal = ["#" + h[i:i + 6] for i in range(0, len(h), 6)]
-            if not isinstance(pal, list):
+            if not isinstance(pal, list) or not pal:
                 continue
-            if count and kind in ("nominal", "ordinal"):
-                pal = pal[:count]
-            pal = list(dict.fromkeys(p for p in pal if _hex_rgb(p)))
+            if kind in ("nominal", "ordinal") and domain:  # the colours of the categories that have rows
+                pal = [pal[i % len(pal)] for i, v in enumerate(domain) if not names or str(v) in names]
+            elif kind in ("nominal", "ordinal") and names:
+                pal = pal[:len(names)]
+            pal = list(dict.fromkeys(p for p in pal if isinstance(p, str) and _hex_rgb(p)))
             bad = _merged_pairs([_hex_rgb(p) for p in pal])
             if bad:
                 more = f" (and {len(bad) - 1} more pairs)" if len(bad) > 2 else " (and 1 more pair)" if len(bad) == 2 else ""

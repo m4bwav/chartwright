@@ -589,6 +589,8 @@ class LintTests(unittest.TestCase):
         self.assertEqual(self.pairs(3, {"scale": {"scheme": {"name": "dark2"}}}), [])
         self.assertEqual(self.pairs(3, {"scale": {"scheme": "house"}}), [])  # a scheme nobody told it about
         self.assertEqual(self.pairs(5, data={"url": "sales.csv"}), [])  # how many colours show is unknown
+        self.assertEqual(len(self.pairs(5, {"scale": {"domain": list("abcde")}}, data={"url": "sales.csv"})), 1)  # the domain tells
+        self.assertEqual(self.pairs(2, {"scale": {"domain": ["g0", "g1", "x", "y", "z"]}}), [])  # three of the five have no rows
         for hexes in cw._SCHEME_HEX.values():
             self.assertRegex(hexes, r"^([0-9a-f]{6}){8,12}$")
 
