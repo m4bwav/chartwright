@@ -2,7 +2,7 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
-## Unreleased
+## 1.9.0 (2026-12-22)
 
 `cw.py build` was run on small files with known answers for all targets, and the charts were looked at. Many did not show the data. Charts built with 1.8.0 or earlier from such files are worth building again.
 
@@ -12,6 +12,9 @@ Semantic versions of the chartwright plugin. Per-skill and knowledge changes are
 - Plotly: labels such as `10-11` are no longer read as dates, and heatmaps run from light to dark. Chart.js, PowerPoint, Excel and Google Sheets: areas and bars start at zero. Google Sheets: bar charts put their values on the axis the API asks for. PowerPoint: the scatter script no longer ends with an error, and negative bars are not white. PlantUML: negative bars stay inside the picture and each series has its colour. matplotlib: grouped bars stand side by side, and an empty cell no longer stops the script.
 - `cw.py lint` warns when labels with an order of their own would be drawn A to Z (`label-order`), and `uneven-time` fails only when the steps differ.
 - `--y` is not needed for a histogram. A missing `--y` or `--series` is said in one line, `cw.py render` takes a relative `--in`, notes go to stderr so that stdout holds only the chart, and `--help` describes every command and option.
+- `cw.py render` leaves your files alone. It unpacked a Mermaid block into a file named after the source and then deleted that file, so rendering an `x.mmd` written by `build` deleted `x.mmd`, and rendering `notes.md` deleted a `notes.mmd` beside it. With PlantUML it could move an earlier picture away. Files lost this way by 1.8.0 or earlier are not in a recycle bin; `build` writes a chart again.
+- `render`, and `build` with `--out`, end with exit code 1 when they wrote no file (it was 0). A Mermaid error shows its reason instead of the end of a stack trace, and a picture left from an earlier run is not reported as written.
+- `build` takes `--in` as another name for `--data`, as `render` does, and says when `--png` does nothing for a target. `cw.py ... | head` ends without an error. `index`, `note` and `tested` keep the line ends of the files they rewrite.
 - Knowledge base: GitHub draws with Mermaid 12.3.0 (read from its viewer on 2026-12-22). The donut is native in Mermaid; the diverging bar is not, since bars below zero are drawn upwards before Mermaid 13. The recipes for bubble, heatmap and strip named options or columns that do not work.
 
 ## 1.8.0 (2026-12-22)
