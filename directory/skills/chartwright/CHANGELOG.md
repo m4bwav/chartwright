@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261222-4 · 2026-12-22 · `cw.py render` keeps the user's files and says when it failed (1.9.0)
+- because: L-008 `temp-file-named-after-the-source`
+- files: scripts/cw.py (cmd_render, cmd_build, main, _rewrite, _why), tests/test_cw.py (eight tests), references/build-and-verify.md (Verify)
+- Found while checking 1.9.0 with the real renderers: the source file was gone after a render that had failed and still ended with exit code 0. All eight tests fail on the code before the change.
+
 ### C-20261222-3 · 2026-12-22 · Mermaid pages follow the versions the hosts run; recipes that named wrong columns
 - because: R-20261222-2
 - files: kb/targets/ (mermaid, vega-lite, plotly, chartjs, xlsx, pptx, gsheets, plantuml, observable-plot), kb/charts/ (donut, diverging-bar, line, slope, bar, column, grouped-bar, pie, radar, quadrant, sankey, treemap, venn, bubble, heatmap, histogram, strip and the pages with a plotly.js colour scale), kb/rules/choosing-a-target.md, references/build-and-verify.md (Pick the target, Build 1 to 3, Verify), SKILL.md (Maintenance), examples/
@@ -61,7 +66,7 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 - files: scripts/cw.py (lint_book_rules, pick_cautions, build --source/--forecast-from/--highlight-latest, column sort, small-multiples bars), tests/test_cw.py (five tests), tests/fixtures/lint/ (10 good, 9 bad specs), kb/rules/selection.md (sections 1, 2, 4, 6), kb/charts/choropleth.md (Accessibility, Build), references/build-and-verify.md (Build 6 and 8, Verify lint line and makeover check), SKILL.md (Step 3 to 5 build line), RESEARCH.md
 - Lint warnings `not-normalized`, `line-over-categories`, `forecast-as-actual`, `legend-single-series`, `angled-tick-labels`, `unsorted-bars`, `source-in-image`, `log-axis-unexplained`, `caveat-in-tooltip-only`; pick cautions `precision-on-area` and `map-not-needed`. All warnings (book rules, unverified). The builder now sorts nominal column charts whose labels have no order, and small multiples over unordered categories draw bars, because the new lint caught the builder's own line-over-categories output. `small-data` now sees line marks inside layers.
 
-· 2026-11-19 · Ware 2012 colour checks in `lint` and rules
+### C-20261119-2 · 2026-11-19 · Ware 2012 colour checks in `lint` and rules
 - because: user request (books round 6, track 53)
 - files: scripts/cw.py (lint), tests/test_cw.py (test_ware_colour_checks), kb/rules/selection.md (section 4), references/build-and-verify.md (Verify lint line), references/document-charts.md (What not to do)
 - Three lint warnings: `low-contrast-mark` only for small marks (bars at 2.6:1 read fine, so they are left out), `heavy-fill` at HSV saturation over 0.85 and L* under 50 (reader-set), `rainbow-scale`. Selection gains light fills, 3:1 for marks, highlight outside the hull, level caps and the hue-cycling lightness scale; document charts gain one mapping per document.

@@ -1073,6 +1073,91 @@ class RightNumbersTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertTrue((self.tmp / "out" / "a.png").exists())
 
+    def _render(self, source, target="mermaid", out="o.png", err="", code=0):
+        """cw.py render with a stand-in for the renderer: it copies what it was given to where the real one writes."""
+        seen = []
+
+        def fake(cmd, **kw):
+            i = Path(cmd[cmd.index("-i") + 1] if target == "mermaid" else cmd[-1])
+            seen.append(i.read_text(encoding="utf-8"))
+            if not code:
+                to = Path(cmd[cmd.index("-o") + 1])
+                (to if target == "mermaid" else to / (i.stem + ".png")).write_text(seen[-1], encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, code, "", err)
+
+        buf = io.StringIO()
+        with mock.patch.object(cw, "_which", lambda *n: n[0]), mock.patch.object(cw.subprocess, "run", fake), redirect_stdout(buf):
+            rc = cw.main(["render", "--target", target, "--in", str(source), "--out", str(self.tmp / out)])
+        return rc, buf.getvalue(), seen
+
+    def test_render_leaves_the_users_files_alone(self):
+        fenced = "```mermaid\ngraph LR; a --> b\n```\n"
+        own, notes, beside = self.tmp / "own.mmd", self.tmp / "notes.md", self.tmp / "notes.mmd"
+        own.write_text(fenced, encoding="utf-8")  # what `build --target mermaid --out own.mmd` writes
+        notes.write_text("text\n\n" + fenced, encoding="utf-8")
+        beside.write_text("mine", encoding="utf-8")
+        for source in (own, notes):
+            was = source.read_text(encoding="utf-8")
+            rc, _, seen = self._render(source)
+            self.assertEqual((rc, seen), (0, ["graph LR; a --> b\n"]))
+            self.assertEqual(source.read_text(encoding="utf-8"), was)
+        self.assertEqual(beside.read_text(encoding="utf-8"), "mine")
+
+    def test_render_plantuml_into_another_folder(self):
+        (self.tmp / "out").mkdir()
+        source, earlier = self.tmp / "s.puml", self.tmp / "s.png"
+        source.write_text("@startuml", encoding="utf-8")
+        earlier.write_text("an earlier picture", encoding="utf-8")
+        rc, out, _ = self._render(source, "plantuml", "out/final.png")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.tmp / "out/final.png").read_text(encoding="utf-8"), "@startuml")
+        self.assertEqual(earlier.read_text(encoding="utf-8"), "an earlier picture")
+
+    def test_a_failed_render_says_why_and_exits_1(self):
+        source = self.tmp / "bad.mmd"
+        source.write_text("bar [1.2e+06]", encoding="utf-8")
+        trace = "".join(f"    at async Page{i}.$eval (file:///somewhere/node_modules/puppeteer/Page.js:{i}:20)\n" for i in range(30))
+        rc, out, _ = self._render(source, err="\nError: Parse error on line 4:\n..bar [1.2e+0\nParser.parseError (https://x.invalid/a.mjs:1:2)\n" + trace, code=1)
+        self.assertEqual((rc, out), (1, "Error: Parse error on line 4:\n..bar [1.2e+0\n"))
+        rc, out, _ = self._render(self.tmp / "missing.mmd")
+        self.assertEqual(rc, 1, out)
+
+    def test_an_older_picture_is_not_a_success(self):
+        script, png = self.tmp / "s.py", self.tmp / "a.png"
+        script.write_text("pass", encoding="utf-8")
+        png.write_text("old", encoding="utf-8")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cw.main(["render", "--target", "matplotlib", "--in", str(script), "--out", str(png)])
+        self.assertEqual(rc, 1)
+        self.assertIn("from an earlier run", buf.getvalue())
+
+    def test_build_exits_1_when_the_file_it_was_asked_for_is_missing(self):
+        args = ["build", "--chart", "chord", "--target", "mermaid", "--in", str(FIX / "sales.csv"), "--x", "region", "--y", "sales"]
+        for extra, want in (([], 0), (["--out", str(self.tmp / "c.mmd")], 1)):
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(cw.main(args + extra), want, extra)
+
+    def test_png_is_not_silently_ignored(self):
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            cw.main(["build", "--chart", "bar", "--target", "vega-lite", "--data", str(FIX / "sales.csv"), "--x", "region", "--y", "sales", "--png", "a.png"])
+        self.assertIn("render --target vega-lite", err.getvalue())
+
+    def test_a_reader_that_stops_early_is_no_error(self):
+        p = subprocess.Popen([sys.executable, str(ROOT / "scripts/cw.py"), "show", "bar"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        p.stdout.close()  # what `| head -1` does once it has its line
+        err = p.stderr.read()
+        p.stderr.close()
+        self.assertEqual((p.wait(), err), (0, b""))
+
+    def test_rewritten_files_keep_their_line_ends(self):
+        for end in ("\n", "\r\n"):
+            f = self.tmp / "page.md"
+            f.write_bytes(f"a{end}b{end}".encode())
+            cw._rewrite(f, "a\nb\nc\n")
+            self.assertEqual(f.read_bytes(), f"a{end}b{end}c{end}".encode())
+
     def test_label_order_and_even_dates_lint(self):
         def codes(x, labels):
             rows = [{"k": k, "v": i} for i, k in enumerate(labels)]

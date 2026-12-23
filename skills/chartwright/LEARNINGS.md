@@ -6,6 +6,14 @@ Write an entry the moment a real signal happens: a user correction, the same err
 
 ## Active
 
+### L-008 `temp-file-named-after-the-source` · 2026-12-22 · A temporary file named after the source can be the user's own file
+- Trigger: `render --in x.mmd` unpacked the fenced block into `x.mmd` and deleted it; `render --in notes.md` did the same to a `notes.mmd` beside it. The comment in the code said "not the user's file".
+- Hypothesis: the name was made with `with_suffix`, which looks new for `.md` sources, and the builder writes fenced blocks into `.mmd` files. No test looked at the folder after a render.
+- Rule: write intermediate files into a temporary folder. A test of a command that writes files compares every other file in the folder before and after.
+- Evidence: C-20261222-4; `test_render_leaves_the_users_files_alone` fails on 1.8.0.
+- Scope: skill
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-12-22
+
 ### L-007 `known-answers-and-pictures` · 2026-12-22 · A builder that runs is not a builder that draws the data
 - Trigger: 85 tests passed while pies dropped rows, months ran from April to September and every bar of a million was a syntax error.
 - Hypothesis: the tests asked whether a string stood in the output, mostly for one tidy file; no test knew what the right chart was.

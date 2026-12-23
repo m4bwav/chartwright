@@ -1,6 +1,6 @@
 # HANDOFF
 
-Updated 2026-12-22 (after 1.8.0, not released): `cw.py build` corrected in every target against files with known answers, Mermaid host versions read from the hosts. The list is under Unreleased in `CHANGELOG.md`. Next: cut the release, then redraw the wiki's calendar heatmap (`python dev/build_gallery.py images --out ../chartwright.wiki/images --only calendar-heatmap`) and bring its command, target and recipe pages up to date. Open from the 2026-12-20 list: `cw.py ... | head` ends with a BrokenPipeError on Linux.
+Updated 2026-12-22 (1.9.0): `cw.py render` keeps the user's files and fails with exit code 1; `cw.py build` corrected in every target against files with known answers, Mermaid host versions read from the hosts. The list is in `CHANGELOG.md`. Next: redraw the wiki's calendar heatmap (`python dev/build_gallery.py images --out ../chartwright.wiki/images --only calendar-heatmap`) and bring its command, target and recipe pages up to date. Open from the 2026-12-20 list: `cw.py ... | head` ends with a BrokenPipeError on Linux.
 
 Updated 2026-12-22 (v1.8.0, branch `books/few-tables`): `cw.py build --chart table` and `cw.py lint FILE.md [--fix]` for Markdown tables, small-multiples panels ranked and wrapped, `colour-scale-drift` for map series. After the merge: tag and Release, then redraw the wiki's small-multiples picture (`python dev/build_gallery.py images --out ../chartwright.wiki/images --only small-multiples`), because the panels now stand in order of value, and add the two commands to the wiki's command page.
 
