@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261215-1 · 2026-12-15 · pptx target: preview a deck through LibreOffice, and look at the exported file itself (1.7.0)
+- because: a deck built without PowerPoint could not be looked at before it went out (method of https://github.com/icip-cas/PPTAgent, MIT)
+- files: kb/targets/pptx.md (Render; Notes)
+- A headless LibreOffice export, with its limit: it is not PowerPoint's renderer, so the rule asks for a look at the exported file too. Not tried here yet.
+
 ### C-20261117-1 · 2026-11-17 · Three book rules added to the knowledge base, all unverified
 - because: R-20261117-1
 - files: kb/rules/evidence.md (Perception studies; Practitioner guidance), kb/charts/histogram.md (When to use)
