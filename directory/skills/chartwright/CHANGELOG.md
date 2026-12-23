@@ -4,6 +4,21 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261222-3 · 2026-12-22 · Mermaid pages follow the versions the hosts run; recipes that named wrong columns
+- because: R-20261222-2
+- files: kb/targets/ (mermaid, vega-lite, plotly, chartjs, xlsx, pptx, gsheets, plantuml, observable-plot), kb/charts/ (donut, diverging-bar, line, slope, bar, column, grouped-bar, pie, radar, quadrant, sankey, treemap, venn, bubble, heatmap, histogram, strip and the pages with a plotly.js colour scale), kb/rules/choosing-a-target.md, references/build-and-verify.md (Pick the target, Build 1 to 3, Verify), SKILL.md (Maintenance), examples/
+- Donut is native in Mermaid; the diverging bar is not a Mermaid chart any more. `bubble.md` and `heatmap.md` told readers to use `--size` and `--color`, which do not exist, `strip.md` had the two columns swapped, and 11 pages called a needed `--series` optional.
+
+### C-20261222-2 · 2026-12-22 · `cw.py build`: the chart shows the data in every target
+- because: R-20261222-2, L-007 `known-answers-and-pictures`
+- files: scripts/cw.py (all builders, lint, render, help texts), dev/build_gallery.py (help texts), tests/test_cw.py (RightNumbersTests, HelpTests), tests/fixtures/lint/
+- All targets: repeated rows are combined the same way (the last row or the first used to win in pies, heatmaps and others), scatter, bubble, box plot, histogram, strip and beeswarm keep every row (they were summed), an empty cell is a gap or is named in a note, the bubble's third column sets its size.
+- Mermaid: numbers from a million up (written with an exponent, a syntax error), names of series, colours that can be seen on white, `--flag showData` on bars, a donut with a hole, notes on what it cannot draw.
+- Vega-Lite: months, weekdays, quarters and "Week 10" stay in the order of the file; `2026-Q1` no longer gives an empty chart; dates no longer move by the time zone.
+- Plotly: labels such as `10-11` are no dates; heatmaps run light to dark. Chart.js, PowerPoint, Excel and Google Sheets: areas and bars from zero. Google Sheets: a bar chart the API accepts. PowerPoint: the scatter script ended with an error. PlantUML: bars below zero stay in the picture, one colour per series, commas in labels. matplotlib: empty cells, bars side by side. Observable Plot: the connected scatter has its path.
+- Lint: new warning `label-order`; `uneven-time` fails only on uneven steps. `render --in` takes a relative path. Missing `--y` or `--series` is said in one line. Every command and option has a help text.
+- Proof: 18 of the 19 new tests fail on 1.8.0 when it is run with them, and the one that did not was rewritten until it did.
+
 ### C-20261222-1 · 2026-12-22 · Table builder, table lint with a fix, panels in order, one set of classes per map series
 - because: R-20261222-1
 - files: scripts/cw.py (build_table, lint_table, lint_markdown, lint_round7, lint_dashboard, both small-multiples builders), tests/test_cw.py (TableTests), kb/charts/table.md, kb/charts/small-multiples.md, kb/charts/choropleth.md, kb/targets/ (terminal, docx, xlsx, mermaid: What it can draw), kb/rules/selection.md (sections 1 and 5), references/build-and-verify.md (Build 2, Verify), SKILL.md (Step 3 to 5)
@@ -66,7 +81,7 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 - Flint 1.0 also returns PNG, SVG and Image-Charts URLs, so the "only" list in SKILL.md was widened while keeping its missing Mermaid, Markdown and PowerPoint targets. Obsidian 1.15 Catalyst's switch to Pele, Chart.js 4.6.1 and the antvis version correction (0.9.10) are recorded in RESEARCH.md; the portable Mermaid floor is unchanged until 1.15 is public.
 
 ### C-20261017-1 · 2026-10-17 · Mermaid treemap and venn version claim corrected
-- because: chartwright-curate R-20261017-1 (Mermaid release notes)
+- because: chartwright-curate:R-20261017-1 (Mermaid release notes)
 - files: RESEARCH.md (Current understanding: targets; Open questions)
 - The targets line said 12.0.0 added treemap and venn; the release notes put treemap in 11.8.0, venn-beta in 11.13.0 and wardley in 11.14.0. The knowledge base was corrected in the same change (chartwright-curate C-20261017-1). SKILL.md unchanged.
 

@@ -2,6 +2,18 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## Unreleased
+
+`cw.py build` was run on small files with known answers for all targets, and the charts were looked at. Many did not show the data. Charts built with 1.8.0 or earlier from such files are worth building again.
+
+- Rows that share a category are now combined the same way everywhere, by sum or as `--agg` says; pies, heatmaps, slopes and calendars used to keep one of them. Scatter, bubble, box plot, histogram, strip and beeswarm keep each row instead of adding rows up. The size column of a bubble chart reaches Plotly, Chart.js, ECharts, PowerPoint and Excel.
+- Mermaid: a value from a million up was written with an exponent, which is a syntax error. Series carry their names (a legend from Mermaid 11.17 on) and colours that can be seen on white and on GitHub's dark page; the default first colour can hardly be. `--flag showData` prints the values on bars, a donut has its hole (11.16 on), and a note says what Mermaid cannot draw: gaps, negative bars, bars side by side.
+- Vega-Lite: months, weekdays, quarters and weeks stay in the order of the file instead of A to Z. `2026-Q1` gave an empty chart, dates moved by the reader's time zone, a calendar heatmap stood on the wrong weekday west of Greenwich, and an empty cell was drawn as 0.
+- Plotly: labels such as `10-11` are no longer read as dates, and heatmaps run from light to dark. Chart.js, PowerPoint, Excel and Google Sheets: areas and bars start at zero. Google Sheets: bar charts put their values on the axis the API asks for. PowerPoint: the scatter script no longer ends with an error, and negative bars are not white. PlantUML: negative bars stay inside the picture and each series has its colour. matplotlib: grouped bars stand side by side, and an empty cell no longer stops the script.
+- `cw.py lint` warns when labels with an order of their own would be drawn A to Z (`label-order`), and `uneven-time` fails only when the steps differ.
+- `--y` is not needed for a histogram. A missing `--y` or `--series` is said in one line, `cw.py render` takes a relative `--in`, notes go to stderr so that stdout holds only the chart, and `--help` describes every command and option.
+- Knowledge base: GitHub draws with Mermaid 12.3.0 (read from its viewer on 2026-12-22). The donut is native in Mermaid; the diverging bar is not, since bars below zero are drawn upwards before Mermaid 13. The recipes for bubble, heatmap and strip named options or columns that do not work.
+
 ## 1.8.0 (2026-12-22)
 
 - Tables. `cw.py build --chart table` writes a Markdown, HTML or terminal table from a CSV: one column per measure (`--y A,B,C`) or a crosstab (`--y cost --series year`). Numbers stand right with one count of decimals and thousands separators, a repeated unit moves into the header, codes and years stay text, rows and columns are ranked by value unless their labels have an order. `--flag total` adds sums, but never of rates or averages. Until now the knowledge base sent readers of exact values to a table and the builder refused to make one. Rules: Few 2012, *Show Me the Numbers*, chapter 8.

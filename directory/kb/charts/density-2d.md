@@ -79,7 +79,7 @@ Approximate: Vega-Lite has a 1D `density` transform only; a 2D density is drawn 
 
 ### plotly
 
-`{"type": "histogram2dcontour", "x": [...], "y": [...], "colorscale": "Blues", "contours": {"coloring": "fill"}}`; overlay `{"type": "scatter", "mode": "markers", "marker": {"opacity": 0.3}}` when points should stay visible. Native; hand-written.
+`{"type": "histogram2dcontour", "x": [...], "y": [...], "colorscale": "Blues", "reversescale": true, "contours": {"coloring": "fill"}}`; overlay `{"type": "scatter", "mode": "markers", "marker": {"opacity": 0.3}}` when points should stay visible. Native; hand-written.
 
 ### matplotlib
 

@@ -87,7 +87,7 @@ treemap-beta
         "Americas": 15
 ```
 
-Hand-written; `treemap-beta` needs Mermaid 11.8 or later (GitHub runs 11.16.1 and Obsidian before 1.15 runs 11.13, so both should draw it; not tested on either), and no negative values. Otherwise render an image with plotly or matplotlib and link it.
+Hand-written; `treemap-beta` needs Mermaid 11.8 or later (drawn on 11.13.0, on GitHub's 12.3.0, on 13.0.0 and on Obsidian's Pele), and no negative values. Otherwise render an image with plotly or matplotlib and link it.
 
 ### vega-lite
 

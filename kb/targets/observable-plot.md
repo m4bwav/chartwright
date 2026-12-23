@@ -6,7 +6,8 @@ renders_in: [any web page, Observable notebooks and Framework, React and Svelte 
 version_checked: "@observablehq/plot 0.6.17 (npm latest, checked 2026-09-18); UMD build needs d3 v7 as a global"
 last_verified: 2026-09-18
 renderer: browser
-tested: untested
+tested:
+  - Windows 2026-12-22: 10 built charts of known data drawn with Plot 0.6 in headless Chrome and compared with the data
 sources: [https://observablehq.com/plot/, https://registry.npmjs.org/@observablehq/plot/latest, https://github.com/observablehq/plot]
 ---
 
@@ -44,6 +45,7 @@ document.getElementById("chart").append(chart);
 - Marks: `Plot.lineY`, `areaY`, `barY`/`barX` (ordinal axis), `rectY` (quantitative bins), `dot`, `cell`, `tickX`, `ruleY`, `text`, `boxY`, `waffleY`, `link`, `arrow`, `geo`, `tree`.
 - Transforms wrap the options: `Plot.binX({y: "count"}, {x})`, `Plot.groupX({y: "sum"}, {x, y})`, `Plot.stackY({offset: "normalize"}, ...)`, `Plot.dodgeY(...)`, `Plot.hexbin({r: "count"}, ...)`, `Plot.normalizeY(...)`, `Plot.windowY(7, ...)`.
 - Facets: `fx`/`fy` channels on any mark, or a top-level `facet: {data, x}`; colours: `color: {scheme: "blues", legend: true}`; dates must be `Date` objects (JSON gives strings).
+- Order: text on an axis runs A to Z; `x: {domain: ["Jan", "Feb", "Mar"]}` keeps your order (also for `y`, `fx`, `fy`, `color`). Never give a date axis a domain of strings: nothing is drawn.
 - ESM: `import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6/+esm"` (no d3 global needed).
 
 ## Limits

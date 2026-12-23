@@ -119,7 +119,7 @@ Hand-written: several `grid` entries with matching series `xAxisIndex`/`yAxisInd
 
 ### observable-plot
 
-`cw.py build --chart small-multiples --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet with panels ranked by mean value; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart small-multiples --target observable-plot --data file.csv --x <x> --y <y> --series <panel>` emits the `Plot.plot({...})` snippet with panels ranked by mean value; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 

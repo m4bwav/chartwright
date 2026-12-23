@@ -8,6 +8,7 @@ last_verified: 2026-09-17
 renderer: none
 tested:
   - Windows 2026-09-18: JSON built and page written; page not opened in a browser
+  - Windows 2026-12-22: 15 built charts of known data drawn in headless Chrome and compared with the data
 sources: [https://www.chartjs.org/docs/latest/, https://www.chartjs.org/docs/latest/general/accessibility.html, https://quickchart.io/documentation/]
 ---
 
@@ -34,6 +35,8 @@ Pick Chart.js when the host page already uses it, when a tiny bundle (about 70 k
 
 - `new Chart(canvas, config)`. Datasets share `labels`; time axes need the date adapter (`chartjs-adapter-date-fns`) and `scales.x.type = "time"`.
 - Stacking: `options.scales.x.stacked = true` and `y.stacked = true`. Horizontal: `options.indexAxis = "y"`.
+- Bars start at zero by themselves, a filled line does not: `scales.y.beginAtZero = true` for an area.
+- `bubble` takes `r`, a radius in pixels: `r = 20 * sqrt(value / max)` keeps the area proportional. `null` leaves a gap in a line.
 - Colours are not assigned automatically before 4.x's `plugins.colors`; set `borderColor`/`backgroundColor` per dataset for a controlled palette.
 - QuickChart: `https://quickchart.io/chart?version=4&c=<url-encoded config>` returns PNG (`&format=svg|webp|pdf`), which is 80 to 200 tokens for a chart in a chat message; self-host with Docker (AGPL-3.0).
 

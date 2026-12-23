@@ -90,7 +90,7 @@ xychart-beta
     line [100, 104, 101, 110, 115, 112]
 ```
 
-`cw.py build --chart line --target mermaid --data prices.csv --x date --y price`. Several series are several `line [...]` rows; name them (`line "2026" [...]`) for a legend on Mermaid 11.16+, otherwise state the order in a caption. x values are category labels, so dates render as given: pre-format them (`2026-01` or `Jan`).
+`cw.py build --chart line --target mermaid --data prices.csv --x date --y price`. Several series are several `line "2026" [...]` rows; the names draw a legend on Mermaid 11.17 or later, so for older hosts say in a caption which line is which. A missing value cannot be left out: Mermaid draws no gap. x values are category labels, so dates render as given: pre-format them (`2026-01` or `Jan`).
 
 ### vega-lite
 

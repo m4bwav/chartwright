@@ -85,7 +85,7 @@ Not drawable in Mermaid. Render with the vega-lite or matplotlib target and link
  "encoding": {"x": {"field": "value", "type": "quantitative"}, "y": {"field": "category", "type": "nominal"}}}
 ```
 
-`cw.py build --chart strip --target vega-lite --data values.csv --x value --y category [--html]`. For jitter switch to `"mark": "point"` and add `"transform": [{"calculate": "random()", "as": "jitter"}]` with `"yOffset": {"field": "jitter", "type": "quantitative"}`.
+`cw.py build --chart strip --target vega-lite --data values.csv --x category --y value [--html]`. For jitter switch to `"mark": "point"` and add `"transform": [{"calculate": "random()", "as": "jitter"}]` with `"yOffset": {"field": "jitter", "type": "quantitative"}`.
 
 ### plotly
 

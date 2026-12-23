@@ -90,7 +90,7 @@ xychart-beta horizontal
     bar [42, 31, 18, 9]
 ```
 
-`cw.py build --chart bar --target mermaid --data revenue.csv --x product --y revenue`. Sort the rows before building (Mermaid draws them in the given order). Keep categories under about 12; the axis always starts at 0 when the range is given as `0 --> max`.
+`cw.py build --chart bar --target mermaid --data revenue.csv --x product --y revenue`. Sort the rows before building (Mermaid draws them in the given order). Keep categories under about 12; the axis always starts at 0 when the range is given as `0 --> max`. `--flag showData` prints the values. Values below zero need another target: before Mermaid 13 those bars rise like the others.
 
 ### vega-lite
 

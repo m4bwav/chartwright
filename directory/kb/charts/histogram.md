@@ -116,7 +116,7 @@ Approximate: pre-binned counts as a bar config; write the Chart.js config by han
 
 ### observable-plot
 
-`cw.py build --chart histogram --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart histogram --target observable-plot --data file.csv --x <x>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ### gsheets
 

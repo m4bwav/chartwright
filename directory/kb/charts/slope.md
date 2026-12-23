@@ -87,7 +87,7 @@ xychart-beta
     line "Spain" [26, 32]
 ```
 
-`approx`: one `line` per entity with two x categories. Named series give a legend on Mermaid 11.16+ only, there are no end labels, and beyond 5 or 6 entities colours run out. Hand-written; no builder.
+`approx`: one `line` per entity with two x categories. Named series give a legend on Mermaid 11.17 or later, there are no end labels, and beyond 5 or 6 entities colours run out. Hand-written; no builder.
 
 ### vega-lite
 
@@ -125,7 +125,7 @@ Approximate: LINE_MARKERS with two categories and a series per entity.
 
 ### observable-plot
 
-`cw.py build --chart slope --target observable-plot --data file.csv --x <x> --y <y> [--series <s>]` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
+`cw.py build --chart slope --target observable-plot --data file.csv --x <x> --y <y> --series <line>` emits the `Plot.plot({...})` snippet; add `--html --out page.html` for a page (d3 and Plot 0.6 from jsdelivr).
 
 ## Notes
 
