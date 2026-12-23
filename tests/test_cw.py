@@ -561,6 +561,53 @@ class LintTests(unittest.TestCase):
         spec["encoding"]["opacity"] = {"field": "r", "type": "nominal"}
         self.assertIn("integral-channels", self.codes(spec))
 
+    def pairs(self, n=5, color=None, **more):
+        """The red-green-pair messages for a stacked bar of n products."""
+        rows = [{"r": "a", "g": f"g{i}", "v": 1} for i in range(n)]
+        spec = {"data": {"values": rows}, "mark": "bar", "encoding": {"x": {"field": "r", "type": "nominal"}, "y": {"field": "v", "type": "quantitative"},
+                "color": {"field": "g", "type": "nominal", **(color or {})}}}
+        spec["encoding"].update(more.pop("encoding", {}))
+        spec.update(more)
+        return [f["message"] for f in cw.lint_vega_lite(spec) if f["code"] == "red-green-pair"]
+
+    def test_red_green_pair_looks_at_every_pair(self):
+        # blue, orange, green, red: the pair that merges is not the first two
+        got = self.pairs(4, {"scale": {"range": ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728"]}})
+        self.assertEqual(len(got), 1)
+        self.assertIn("#2ca02c", got[0])
+        self.assertEqual(self.pairs(3, {"scale": {"range": ["#1f77b4", "#9467bd", "#000000"]}})[0][:19], "#1f77b4 and #9467bd")  # no red or green in it
+        okabe = ["#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7"]
+        self.assertEqual(self.pairs(8, {"scale": {"range": okabe}}), [])
+        self.assertEqual(self.pairs(2, {"scale": {"range": ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728"]}}), [])  # two of the four are drawn
+
+    def test_red_green_pair_knows_the_named_schemes(self):
+        self.assertEqual(self.pairs(4), [])  # tableau10, the default
+        self.assertIn("#f58518 and #54a24b (and 1 more pair)", self.pairs(5)[0])
+        self.assertEqual(self.pairs(5, {"scale": {"scheme": "tableau10"}}), self.pairs(5))
+        self.assertEqual(len(self.pairs(3, {"scale": {"scheme": "category10"}})), 1)
+        self.assertEqual(len(self.pairs(3, config={"range": {"category": {"scheme": "category10"}}})), 1)
+        self.assertEqual(self.pairs(3, {"scale": {"scheme": {"name": "dark2"}}}), [])
+        self.assertEqual(self.pairs(3, {"scale": {"scheme": "house"}}), [])  # a scheme nobody told it about
+        self.assertEqual(self.pairs(5, data={"url": "sales.csv"}), [])  # how many colours show is unknown
+        for hexes in cw._SCHEME_HEX.values():
+            self.assertRegex(hexes, r"^([0-9a-f]{6}){8,12}$")
+
+    def test_red_green_pair_is_quiet_when_something_else_tells_them_apart(self):
+        for channel in ("shape", "strokeDash", "xOffset", "text", "row"):
+            self.assertEqual(self.pairs(5, encoding={channel: {"field": "g", "type": "nominal"}}), [], channel)
+        self.assertEqual(self.pairs(5, facet={"field": "g"}), [])
+        self.assertEqual(self.pairs(5, {"scale": None}), [])  # the data holds the colours
+
+    def test_red_green_pair_survives_odd_specs(self):
+        rep = {"field": {"repeat": "column"}, "type": "quantitative"}
+        self.assertEqual(len(self.pairs(5, encoding={"x": rep})), 1)
+        self.assertEqual(cw.lint_colour_vision({"mark": "bar", "data": {"values": [{"g": "a"}]}, "encoding": {"color": rep}}), [])
+        for scale in ({"range": []}, {"range": [[1, 0], [2, 2]]}, {"range": "category"}, {"range": ["red", "green"]}, {"scheme": []}, {"domain": []}, "x", {"range": {"field": "c"}}):
+            spec = {"mark": "bar", "data": {"values": [{"g": "a"}, {"g": "b"}]}, "encoding": {"color": {"field": "g", "type": "nominal", "scale": scale}}}
+            self.assertEqual(cw.lint_colour_vision(spec), [], scale)
+        self.assertEqual(self.pairs(0), [])
+        self.assertIsInstance(self.pairs(5, config={"range": None}), list)
+
     def test_grid_small_data_and_cli(self):
         spec = {"mark": "bar", "config": {"axis": {"gridColor": "#666"}},
                 "data": {"values": [{"r": "a", "v": 1}, {"r": "b", "v": 2}]},

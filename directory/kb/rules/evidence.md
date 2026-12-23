@@ -17,6 +17,7 @@ The studies and practitioner sources the selection rules rest on, with what each
 ## Colour
 
 - **Okabe and Ito 2002/2008**, colour-universal design palette (https://jfly.uni-koeln.de/color/): black, orange #E69F00, sky blue #56B4E9, bluish green #009E73, yellow #F0E442, blue #0072B2, vermilion #D55E00, reddish purple #CC79A7. The safest categorical default for up to 8 classes.
+- **Machado, Oliveira and Fernandes 2009** (https://doi.org/10.1109/TVCG.2009.113): 3 by 3 matrices that turn a colour into what a colour-blind reader sees. `cw.py lint` uses the two for red-green blindness on every pair of category colours. Vega's default palette, tableau10, has a pair that merges from the 5th category on, category10 from the 3rd.
 - **Viridis family** (Smith and van der Walt 2015): perceptually uniform, colour-blind-safe sequential ramps (viridis, magma, plasma, cividis).
 - **ColorBrewer** (Brewer and Harrower): sequential, diverging and qualitative schemes with a colour-blind-safe filter.
 - **WCAG 2.x** 1.4.1 (use of colour), 1.4.3 (text contrast), 1.4.11 (3:1 for graphical objects). Never encode with colour alone.

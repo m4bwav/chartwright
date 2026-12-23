@@ -52,6 +52,13 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261223-1 · 2026-12-23 · evident-charts: test every colour pair as a colour-blind reader sees it
+- Summary: its checker compares every pair of series colours under simulated red-green blindness, and lets a close pair pass when a label, dash or marker says the same thing. Ours compared the hue of the first two colours only, while Vega's default palette has a pair that merges from the 5th category on. Tried on palettes whose makers say which are safe: ColorBrewer, used to set the cut-offs, 44 of 44 unsafe ones named (7 before), 1 of 183 safe ones named wrongly (the same one before); MetBrewer, not used for that, 17 of 32 unsafe ones named (0 before), 1 of 24 safe ones named wrongly (0 before). Not taken: its table checker, which its author removed again after false alarms (0.2.1).
+- Track: subject
+- Sources: https://github.com/rhiever/evident-charts (Randy Olson, MIT, 0.2.4); Machado, Oliveira and Fernandes 2009, https://doi.org/10.1109/TVCG.2009.113; https://github.com/axismaps/colorbrewer; https://github.com/BlakeRMills/MetBrewer
+- Magnitude: minor
+- Applied: `cw.py lint` warning `red-green-pair`, kb/rules/evidence.md, references/build-and-verify.md
+
 ### R-20261222-3 · 2026-12-22 · economics_plots: forecasts and filled-in rows drawn as data
 - Summary: 122 Matplotlib scripts on macroeconomics, searched for how they treat values nobody measured. Seven interpolate between known points and ten extend a series by a growth rate; the animated bar chart draws every month from 1990 to 2024 out of seven known years per country. One CSV holds rows to 2028 with nothing marking them. The CLI could already draw a forecast apart (`--forecast-from`) but did not notice one in the data.
 - Track: subject
