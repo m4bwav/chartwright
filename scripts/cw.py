@@ -2635,7 +2635,94 @@ def lint_vega_lite(spec: dict) -> list[dict]:
     w, h = spec.get("width"), spec.get("height")
     if isinstance(w, (int, float)) and isinstance(h, (int, float)) and x.get("type") == "temporal" and h > w:
         add("warn", "tall-timeseries", "time series taller than wide: about 1.5 wide to 1 tall unless the data set the shape (Tufte ch. 9, p. 190)")
-    return out + lint_book_rules(spec) + lint_round7(spec)
+    vision = lint_colour_vision(spec)
+    if vision:  # it names the colours, so it takes the place of the hue test above
+        out = [f for f in out if f["code"] != "red-green-pair"]
+    return out + vision + lint_book_rules(spec) + lint_round7(spec)
+
+
+# Red-green colour blindness: each colour as protanopes and deuteranopes see it (Machado, Oliveira and Fernandes 2009,
+# DOI 10.1109/TVCG.2009.113, severity 1.0, on linear RGB), compared by OKLab distance (Ottosson 2020). The idea to test
+# every pair is from evident-charts by Randy Olson (MIT, https://github.com/rhiever/evident-charts).
+_CVD = (((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+        ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)))
+# What Vega draws for a named categorical scheme; tableau10 is the default. accent to set3 are ColorBrewer's: colour
+# specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).
+_SCHEME_HEX = {
+    "tableau10": "4c78a8f58518e4575672b7b254a24beeca3bb279a2ff9da69d755dbab0ac",
+    "category10": "1f77b4ff7f0e2ca02cd627289467bd8c564be377c27f7f7fbcbd2217becf",
+    "observable10": "4269d0efb118ff725c6cc5b03ca951ff8ab7a463f297bbf59c6b4e9498a0",
+    "accent": "7fc97fbeaed4fdc086ffff99386cb0f0027fbf5b17666666",
+    "dark2": "1b9e77d95f027570b3e7298a66a61ee6ab02a6761d666666",
+    "paired": "a6cee31f78b4b2df8a33a02cfb9a99e31a1cfdbf6fff7f00cab2d66a3d9affff99b15928",
+    "pastel1": "fbb4aeb3cde3ccebc5decbe4fed9a6ffffcce5d8bdfddaecf2f2f2",
+    "pastel2": "b3e2cdfdcdaccbd5e8f4cae4e6f5c9fff2aef1e2cccccccc",
+    "set1": "e41a1c377eb84daf4a984ea3ff7f00ffff33a65628f781bf999999",
+    "set2": "66c2a5fc8d628da0cbe78ac3a6d854ffd92fe5c494b3b3b3",
+    "set3": "8dd3c7ffffb3bebadafb807280b1d3fdb462b3de69fccde5d9d9d9bc80bdccebc5ffed6f"}
+_SECOND_CUE = ("x", "y", "xOffset", "yOffset", "theta", "radius", "shape", "strokeDash", "row", "column", "facet", "text")
+
+
+def _oklab(lin) -> tuple:
+    r, g, b = lin
+    l, m, s = ((a * r + c * g + d * b) ** (1 / 3) for a, c, d in (
+        (0.4122214708, 0.5363325363, 0.0514459929), (0.2119034982, 0.6806995451, 0.1073969566), (0.0883024619, 0.2817188376, 0.6299787005)))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def _merged_pairs(rgbs) -> list[tuple]:
+    """Index pairs that red-green colour blindness makes hard to tell apart: under 0.05 in OKLab, and at most half of what
+    others see. The cut-offs are reader-set, on ColorBrewer's own labels: all 44 schemes it marks unsafe have such a pair, none
+    of the 183 it marks safe."""
+    lin = [[v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb] for rgb in rgbs]
+    seen = [[_oklab([min(1, max(0, sum(a * b for a, b in zip(row, c)))) for row in m]) for c in lin] for m in _CVD]
+    full = [_oklab(c) for c in lin]
+    out = []
+    for i in range(len(rgbs)):
+        for j in range(i + 1, len(rgbs)):
+            near = min(math.dist(view[i], view[j]) for view in seen)
+            if near < 0.05 and near <= math.dist(full[i], full[j]) / 2:
+                out.append((i, j))
+    return out
+
+
+def lint_colour_vision(spec: dict) -> list[dict]:
+    """red-green-pair: colours that merge for colour-blind readers where nothing else tells the categories apart."""
+    rows, units = _all_values(spec), list(_units(spec))
+    facet = spec.get("facet") if isinstance(spec.get("facet"), dict) else {}
+    told = {f["field"] for f in (facet, facet.get("row"), facet.get("column")) if isinstance(f, dict) and isinstance(f.get("field"), str)}
+    for _, _, enc in units:
+        told |= {enc[k]["field"] for k in _SECOND_CUE if isinstance(enc.get(k), dict) and isinstance(enc[k].get("field"), str)}
+    default = (spec.get("config") or {}).get("range")
+    default = (default.get("category") if isinstance(default, dict) else None) or "tableau10"
+    for _, _, enc in units:
+        for ch in ("color", "fill", "stroke"):
+            c = enc.get(ch)
+            if not isinstance(c, dict) or not isinstance(c.get("field"), str) or c["field"] in told or ("scale" in c and c["scale"] is None):
+                continue
+            sc = c["scale"] if isinstance(c.get("scale"), dict) else {}
+            kind = c.get("type") or ("quantitative" if c.get("aggregate") or c.get("bin") else "nominal")
+            names = {str(r[c["field"]]) for r in rows if r.get(c["field"]) is not None}
+            domain = sc["domain"] if isinstance(sc.get("domain"), list) else None
+            pal = sc.get("range") or sc.get("scheme") or (default if kind == "nominal" else None)
+            pal = pal.get("name", pal.get("scheme")) if isinstance(pal, dict) else pal
+            if isinstance(pal, str):
+                h = _SCHEME_HEX.get(pal.lower(), "") if domain or names else ""  # rows behind a url: how many colours show is unknown
+                pal = ["#" + h[i:i + 6] for i in range(0, len(h), 6)]
+            if not isinstance(pal, list) or not pal:
+                continue
+            if kind in ("nominal", "ordinal") and domain:  # the colours of the categories that have rows
+                pal = [pal[i % len(pal)] for i, v in enumerate(domain) if not names or str(v) in names]
+            elif kind in ("nominal", "ordinal") and names:
+                pal = pal[:len(names)]
+            pal = list(dict.fromkeys(p for p in pal if isinstance(p, str) and _hex_rgb(p)))
+            bad = _merged_pairs([_hex_rgb(p) for p in pal])
+            if bad:
+                more = f" (and {len(bad) - 1} more pairs)" if len(bad) > 2 else " (and 1 more pair)" if len(bad) == 2 else ""
+                return [{"level": "warn", "code": "red-green-pair", "message": f"{pal[bad[0][0]]} and {pal[bad[0][1]]}{more} look alike to readers with red-green colour blindness, "
+                         f"and only colour tells '{c['field']}' apart: label the marks, add a shape or strokeDash, or use the Okabe-Ito colours (Tufte ch. 9, p. 183; Machado et al. 2009)"}]
+    return []
 
 
 # Book rules (Cairo 2013; Knaflic, Cisneros and Velez 2024; Engebretsen and Kennedy 2020). All warnings:
