@@ -52,6 +52,8 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 - More than about five series with similar values: the spaghetti hides everything; facet.
 - Two measures on different scales on one chart (dual axis) when the question is about their crossing or correlation: the crossing point is an artefact of axis choice; use two panels or index both to 100. A dual axis with colour-keyed axes is acceptable when absolute levels matter (Muth 2026).
 - Irregular sampling with big gaps: connect-the-dots invents values; show points, or a step chart when the value holds until the next change.
+- A period without a record inside a regular series: break the line there and say why; never join over it (Schwabish 2021 ch. 5). `cw.py build` leaves the place empty and names it; where nothing happened, the row needs a 0.
+- The message is the difference between two series: draw the difference. The eye takes the nearest distance between two curves for the gap (Schwabish 2021 ch. 5).
 
 ## Substitutes
 
@@ -69,7 +71,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 - Position on a common scale is the most accurately read encoding (Cleveland and McGill 1984; Heer and Bostock 2010): a line is position over time, hence `high`.
 - Slope and shape are read as fast global features, while comparing two distant points is slow (Franconeri et al. 2021), so annotate the specific comparison the reader must make.
 - Aspect ratio: bank typical slopes to about 45 degrees (Cleveland 1993); a very wide chart flattens real change.
-- The y axis need not start at zero for a line, but say so when it does not; a truncated axis exaggerates change.
+- The y axis need not start at zero for a line, but say so when it does not; a truncated axis exaggerates change. When values go below zero, make the zero line heavier than the grid (Schwabish 2021 ch. 5, a book rule, unverified here).
 
 ## Accessibility
 

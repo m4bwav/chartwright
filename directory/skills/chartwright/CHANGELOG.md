@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-3 · 2026-12-30 · Lines break where a period has no row (1.12.0)
+- because: R-20261230-2
+- files: scripts/cw.py (_missing_periods, _in_time, _empty_periods, cmd_data), tests/test_cw.py (MissingPeriodTests), kb/charts/line.md, kb/charts/dumbbell.md
+- Only the lint for Vega-Lite named a gap; the builder drew 2008 and 2012 as neighbours in every target with one slot per label. It now fills in empty rows for a regular run of periods, sorts by time, and names what it cannot draw.
+
 ### C-20261230-2 · 2026-12-30 · Vega-Lite finds columns with a dot in the name (1.11.0)
 - because: found while checking C-20261230-1 on fresh public tables: 18 of 466 columns gave an empty chart, all with a dot in the name
 - files: scripts/cw.py (_vl_names, diverging-bar sort), tests/test_cw.py (VegaNameTests)

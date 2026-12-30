@@ -1425,6 +1425,93 @@ class RoundedValueTests(unittest.TestCase):
             self.assertEqual(used, set(range(round((hi - lo) / width))), b)
 
 
+class MissingPeriodTests(unittest.TestCase):
+    """A period without a row is left empty, not joined over."""
+
+    def chart(self, text, *more, chart="line", target="chartjs"):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text(text, encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc, out = run("build", "--chart", chart, "--target", target, "--data", str(f), "--x", "x", "--y", "v", *more)
+        self.assertEqual(rc, 0, out)
+        return err.getvalue() + out
+
+    def drawn(self, text, *more, **kw):
+        out = self.chart(text, *more, **kw)
+        data = json.loads(out[out.index("{\n"):])["data"]
+        return data["labels"], [s["data"] for s in data["datasets"]], out
+
+    def rows(self, *xs):
+        return "x,v\n" + "".join(f"{x},{i + 1}\n" for i, x in enumerate(xs))
+
+    def test_the_line_breaks(self):
+        labels, data, out = self.drawn(self.rows(2005, 2006, 2007, 2008, 2012, 2013, 2014))
+        self.assertEqual(labels, [str(y) for y in range(2005, 2015)])
+        self.assertEqual(data[0][3:8], [4.0, None, None, None, 5.0])
+        self.assertIn("3 periods without a row, the first 2009 to 2011", out)
+        self.assertEqual(len(self.drawn(self.rows(2005, 2006, 2007, 2008, 2012, 2013, 2014), "--flag", "joinGaps")[0]), 7)
+
+    def test_months_quarters_weeks_and_games(self):
+        for xs, new in ((("2020-01-31", "2020-02-29", "2020-03-31", "2020-05-31", "2020-06-30"), "2020-04-30"),
+                        (("2021-10-15", "2021-11-15", "2022-01-15", "2022-02-15", "2022-03-15"), "2021-12-15"),
+                        (("2020-Q3", "2020-Q4", "2021-Q1", "2021-Q3", "2021-Q4"), "2021-Q2"), (("2020-10", "2020-11", "2021-01", "2021-02", "2021-03"), "2020-12"),
+                        (("2020-01-06", "2020-01-13", "2020-01-20", "2020-02-03", "2020-02-10"), "2020-01-27"), ((1900, 1904, 1908, 1912, 1920), "1916")):
+            labels = self.drawn(self.rows(*xs))[0]
+            self.assertEqual(sorted(set(labels) - {str(v) for v in xs}), [new])
+            self.assertEqual(labels, sorted(labels))
+
+    def test_what_is_left_alone(self):
+        days = ["2024-01-04", "2024-01-05", "2024-01-08", "2024-01-09", "2024-01-10", "2024-01-11"]  # a weekend
+        for xs in (days, [2020, 2021, 2022], ["a", "b", "c", "d"], [2020, 2021, 2022, 2023], [1950, 1960, 1970, 1980, *range(1981, 1995)], [2001, 2003, 2008, 2009]):
+            self.assertEqual(self.drawn(self.rows(*xs))[0], [str(v) for v in xs])
+
+    def test_uneven_steps_are_named(self):
+        self.assertIn("steps of 'x' are uneven", self.chart(self.rows(1950, 1960, 1970, 1980, *range(1981, 1995))))
+        self.assertNotIn("uneven", self.chart(self.rows(1950, 1960, 1970, 1980, *range(1981, 1995)), target="vega-lite"))
+        self.assertNotIn("uneven", self.chart(self.rows(2020, 2021, 2022, 2023)))
+        text = "x,v,s\n" + "".join(f"{y},1,{'a' if y in (2000, 2001, 2005, 2009) else 'b'}\n" for y in (2000, 2001, 2002, 2003, 2004, 2005, 2008, 2009, 2010, 2011))
+        self.assertIn("uneven", self.chart(text, "--series", "s", chart="multi-line"))  # together they have a hole, neither alone is regular
+
+    def test_targets_without_gaps_say_so(self):
+        out = self.chart(self.rows(2020, 2021, 2022, 2024, 2025), target="mermaid")
+        self.assertIn("joins 2022 and 2024 as if nothing were missing", out)
+        self.assertNotIn("2023,", out)
+
+    def test_each_series_has_its_own_holes(self):
+        a = [(y, "a") for y in range(2000, 2008)]
+        b = [(y, "b") for y in range(1998, 2008) if y != 2003]
+        text = "x,v,s\n" + "".join(f"{y},1,{s}\n" for y, s in a + b)
+        labels, data, out = self.drawn(text, "--series", "s", chart="multi-line")
+        self.assertEqual(labels, [str(y) for y in range(1998, 2008)])  # the table starts with 2000
+        self.assertIn("not in order of time", out)
+        self.assertEqual([d[5] for d in data].count(None), 1)
+        spec = self.chart(text, "--series", "s", chart="multi-line", target="vega-lite")
+        self.assertIn({"x": "2003", "v": None, "s": "b"}, json.loads(spec[spec.index("{\n"):])["data"]["values"])
+
+    def test_a_hole_in_only_some_series(self):
+        text = "x,v,s\n" + "".join(f"{y},1,{s}\n" for s in "ab" for y in range(2000, 2008) if s == "a" or y != 2003)
+        self.assertNotIn("without a row", self.chart(text, "--series", "s", chart="stacked-bar"))
+        self.assertIn("(b)", self.chart(text, "--series", "s", chart="multi-line"))
+
+    def test_order_of_time(self):
+        self.assertEqual(self.drawn(self.rows("2021-03", "2021-01", "2021-02"))[:2], (["2021-01", "2021-02", "2021-03"], [[2.0, 3.0, 1.0]]))
+        self.assertEqual(self.drawn(self.rows("31/12/2020", "1/11/2020"))[0], ["1/11/2020", "31/12/2020"])
+        newest = self.rows(2025, 2024, 2022, 2021, 2020)
+        self.assertEqual(self.drawn(newest)[0], [str(y) for y in range(2020, 2026)])
+        self.assertEqual(self.drawn(newest, "--flag", "keepOrder")[0], [str(y) for y in range(2025, 2019, -1)])
+        self.assertEqual(self.drawn("x,v\n2020,9\n2012,8\n2015,3\n", chart="column")[0], ["2020", "2012", "2015"])  # ranked by value
+
+    def test_the_data_report_names_them(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text(self.rows(2005, 2006, 2007, 2008, 2012, 2013, 2014), encoding="utf-8")
+            self.assertIn("no row for 2009, 2010, 2011", run("data", str(f))[1])
+            f.write_text(self.rows(2005, 2006, 2007, 2008, 2009), encoding="utf-8")
+            self.assertNotIn("missing-periods", run("data", str(f))[1])
+
+
 class VegaNameTests(unittest.TestCase):
     """Vega-Lite takes the dot of Sepal.Length for a path into the row; unescaped, the chart is empty."""
 

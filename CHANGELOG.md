@@ -2,6 +2,14 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.12.0 (2026-12-30)
+
+- `cw.py build` no longer joins a line over years, quarters, months or weeks that have no row. The place stays empty, so the line breaks (a column chart keeps a free slot), and a note names the missing periods. Mermaid, PlantUML and the terminal cannot draw a gap: there the note says which two periods stand side by side. `--flag joinGaps` brings the old drawing back. Days are left alone, since markets and offices rest at weekends.
+- Charts over time run from old to new even when the table does not, for example when its blocks start in different years. `--flag keepOrder` keeps the order of the file; columns ranked by value keep theirs.
+- When the steps are uneven, a note says that the slopes are not to scale in targets that give every label the same room.
+- `cw.py data` warns about missing periods (`missing-periods`).
+- Measured on 139 line charts of public tables that were not used while building: 52 had a line that ran over a missing or misplaced period, and nothing said so. Now 22 have one, each with uneven steps and with a note that says so.
+
 ## 1.11.0 (2026-12-30)
 
 - Histograms of rounded values no longer show teeth and gaps that are not in the data. `cw.py build --chart histogram` for matplotlib, Vega-Lite and Observable Plot now finds the rounding step of the values and makes every bar a whole number of steps wide; when few values are possible, each has its own bar around the value. Before, 51 of 194 public columns of rounded numbers came out with false gaps or bars that could hold half as many values again as their neighbours in matplotlib, 13 in Observable Plot and 6 in Vega-Lite. In Vega-Lite the largest value was drawn with the one before it, which hid a gap between them. Values too fine for this (over 5,000 steps) keep the default of the library.
