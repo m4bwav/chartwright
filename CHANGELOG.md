@@ -2,6 +2,11 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.11.0 (2026-12-30)
+
+- Histograms of rounded values no longer show teeth and gaps that are not in the data. `cw.py build --chart histogram` for matplotlib, Vega-Lite and Observable Plot now finds the rounding step of the values and makes every bar a whole number of steps wide; when few values are possible, each has its own bar around the value. Before, 51 of 194 public columns of rounded numbers came out with false gaps or bars that could hold half as many values again as their neighbours in matplotlib, 13 in Observable Plot and 6 in Vega-Lite. In Vega-Lite the largest value was drawn with the one before it, which hid a gap between them. Values too fine for this (over 5,000 steps) keep the default of the library.
+- `cw.py lint` compares every pair of colours as a reader with red-green colour blindness sees them (`red-green-pair`), not only the first two hues.
+
 ## 1.10.0 (2026-12-22)
 
 - `cw.py data` warns about rows dated after today (`future-dates`: years, months, days, quarters such as `2027-Q1`, and slash dates) and about values that look interpolated or projected (`filled-in`). Both are warnings only; `--strict` still fails only on bad dates and duplicate keys.

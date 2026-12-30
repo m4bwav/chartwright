@@ -28,7 +28,7 @@ Commands
   targets                       list render targets
 """
 from __future__ import annotations
-import argparse, csv, datetime as dt, errno, html, json, math, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import argparse, bisect, csv, datetime as dt, errno, html, json, math, os, re, shutil, subprocess, sys, tempfile, unicodedata
 from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
 
@@ -729,6 +729,39 @@ def _note(msg):
     print(f"note: {msg}", file=sys.stderr)
 
 
+def _bars(vals):
+    """The bars of a histogram of rounded values as (edges, width, ticks), or None for values so fine that any width will do. Bars that do not hold
+    the same number of possible values draw teeth and gaps the data do not have: whole years of age in bars of 3.3 years count 3 of them, then 4.
+    ticks: the values to label when each value has a bar of its own, which then stands around it; else None."""
+    # harvestwright: book wilkinson-2005-grammar-of-graphics-2e tier - 2026-12-30 (ch. 7.2.4)
+    vals = sorted(v for v in vals if v is not None)
+    exact = [Decimal(repr(float(v))) for v in dict.fromkeys(vals)]
+    if len(exact) < 2 or not -300 < min(d.as_tuple().exponent for d in exact) or max(d.adjusted() for d in exact) > 300:
+        return None
+    digits = max(0, -min(d.as_tuple().exponent for d in exact))
+    whole = [int(d.scaleb(digits, Context(prec=700))) for d in exact]                 # the values in units of their last digit
+    grain, lo, hi = math.gcd(*(b - a for a, b in zip(whole, whole[1:]))), whole[0], whole[-1]
+    if (hi - lo) // grain > 5000:
+        return None
+    n = len(vals)
+    spread = (vals[(3 * n) // 4] - vals[n // 4]) * 10 ** digits
+    want = (hi - lo) / (math.log2(n) + 1)                                            # Sturges, or Freedman and Diaconis when that is finer; 60 bars at most
+    want = max(min(want, 2 * spread / n ** (1 / 3)) if spread else want, (hi - lo) / 60)
+    nice = [w * 10 ** k // 10 for k in range(len(str(hi - lo)) + 2) for w in (10, 20, 25, 50) if w * 10 ** k % 10 == 0]
+    fits = [w for w in nice if w % grain == 0 and w >= want / 1.5] or [grain * w for w in nice if grain * w >= want / 1.5]
+    width = grain if want <= 1.5 * grain else min(fits, key=lambda w: abs(math.log(w / want)))
+
+    def out(twice):
+        return float(Decimal(twice).scaleb(-digits, Context(prec=700)) / 2)
+    if width > grain:
+        first, last = lo // width * width, (hi // width + 1) * width
+        if hi % width == 0 and width >= 10 * grain and hi > first:                   # 100 joins 90 to 99: one value in eleven is no tooth, a bar for 100 alone looks like one
+            last = hi
+        return [out(2 * e) for e in range(first, last + 1, width)], out(2 * width), None
+    every = next(w for w in nice if (hi - lo) // grain // w < 12)
+    return [out(e) for e in range(2 * lo - grain, 2 * hi + grain + 1, 2 * grain)], out(2 * grain), [out(2 * v) for v in range(lo, hi + 1, grain) if (v // grain) % every == 0]
+
+
 def _needs_series(chart):
     role = {"sankey": "target", "alluvial": "target", "heatmap": "row", "correlogram": "row", "adjacency-matrix": "target", "quadrant": "label", "bubble": "size",
             "slope": "line", "bump": "line", "small-multiples": "panel", "grouped-bar": "group", "stacked-bar-100": "part"}.get(chart)
@@ -1015,7 +1048,15 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
         spec["encoding"] = {"theta": {**combine, "field": y, "type": "quantitative"}, "color": {"field": x, "type": "nominal"}}
         spec.pop("width"); spec.pop("height")
     elif chart == "histogram":
+        vals = [v for v in (_num(r[y]) for r in rows) if v is not None]
+        bars = _bars(vals)
         spec["encoding"] = {"x": {"field": y, "type": "quantitative", "bin": True}, "y": {"aggregate": "count"}}
+        if bars:
+            edges, width, ticks = bars
+            put = [math.floor((v - edges[0]) / width + 1e-14) for v in vals if v < edges[-1]]
+            if put != [bisect.bisect_right(edges, v) - 1 for v in vals if v < edges[-1]]:
+                edges = [e - width * 1e-6 for e in edges]  # Vega divides, and 0.3 / 0.1 is a little less than 3
+            spec["encoding"]["x"].update(bin={"extent": [edges[0], edges[-1]], "step": width, "nice": False}, **({"axis": {"values": ticks}} if ticks else {}))
     elif chart == "heatmap":
         spec["encoding"] = {"x": _vl_cat(rows, x), "y": _vl_cat(rows, series),
                             "color": {**combine, "field": y, "type": "quantitative", "scale": {"scheme": "blues"}}}
@@ -1319,7 +1360,8 @@ def build_matplotlib(chart, rows, x, y, series, title, out):
         elif chart == "scatter":
             lines.append(f"ax.scatter({[_num(v) for v in xs]!r}, {ys!r}{label})")
         elif chart == "histogram":
-            lines.append(f"ax.hist({ys!r}, bins='auto')")
+            edges, _, ticks = _bars(ys) or ("auto", None, None)
+            lines.append(f"ax.hist({ys!r}, bins={edges!r})" + (f"; ax.set_xticks({ticks!r})" if ticks else ""))
         elif chart in ("pie", "donut"):
             wp = ", wedgeprops=dict(width=0.4)" if chart == "donut" else ""
             lines.append(f"ax.pie({ys!r}, labels={xs!r}, autopct='%1.0f%%', startangle=90{wp}); ax.axis('equal')")
@@ -1663,6 +1705,10 @@ def build_observable_plot(chart, rows, x, y, series, title):
     f = ', fill: "s"' if series else ""
     swarm = ', fy: "x"' if isinstance(data[0]["x"], str) and len({d["x"] for d in data}) > 1 else ""  # one row per group
     ys = [d["y"] for d in data if d["y"] is not None] or [0]
+    edges, width, ticks = (_bars(ys) if chart == "histogram" else None) or (None, None, None)
+    if edges and max(ys) == edges[-1]:
+        edges[-1] += width * 1e-6  # Plot leaves out a value that stands on the last edge
+    cuts = f", thresholds: {json.dumps(edges)}" if edges else ""
     middle = (min(ys) + max(ys)) / 2  # labels turn white on the darker half of the cells
     t = title or f"{y} by {x}"
     opts = {"line": f'Plot.lineY(data, {{x: "x", y: "y"{s}}})', "multi-line": f'Plot.lineY(data, {{x: "x", y: "y"{s}}})',
@@ -1678,7 +1724,7 @@ def build_observable_plot(chart, rows, x, y, series, title):
             "dot-plot": f'Plot.dot(data, {{x: "y", y: "x", fill: "currentColor", sort: {{y: "-x"}}}})',
             "scatter": f'Plot.dot(data, {{x: "x", y: "y"{s}}})', "bubble": 'Plot.dot(data, {x: "x", y: "y", r: "s"})',
             "strip": f'Plot.tickX(data, {{x: "y", y: "x"}})', "beeswarm": f'Plot.dot(data, Plot.dodgeY({{x: "y"{swarm}, fill: "currentColor"}}))',
-            "boxplot": 'Plot.boxY(data, {fx: "x", x: "s", y: "y", fill: "s"})' if series else 'Plot.boxY(data, {x: "x", y: "y"})', "histogram": 'Plot.rectY(data, Plot.binX({y: "count"}, {x: "y"}))',
+            "boxplot": 'Plot.boxY(data, {fx: "x", x: "s", y: "y", fill: "s"})' if series else 'Plot.boxY(data, {x: "x", y: "y"})', "histogram": f'Plot.rectY(data, Plot.binX({{y: "count"}}, {{x: "y"{cuts}}}))',
             "heatmap": f'Plot.cell(data, {{x: "x", y: "s", fill: "y"}}), Plot.text(data, {{x: "x", y: "s", text: "y", fill: d => d.y > {_g(middle)} ? "white" : "black"}})',
             "correlogram": 'Plot.cell(data, {x: "x", y: "s", fill: "y"})', "adjacency-matrix": 'Plot.cell(data, {x: "x", y: "s", fill: "y"})',
             "calendar-heatmap": 'Plot.cell(data, {x: d => d3.utcWeek.count(d3.utcYear(d.x), d.x), y: d => d.x.getUTCDay(), fill: "y"})',
@@ -1713,7 +1759,7 @@ def build_observable_plot(chart, rows, x, y, series, title):
     yzero = ', y: {grid: true, label: ' + json.dumps(y) + (', zero: true' if chart in ("column", "stacked-bar", "grouped-bar", "lollipop", "area", "stacked-area") else "") + "}"
     xlab = scale("x", x, "x")
     if chart in ("histogram", "beeswarm"):  # the value runs along x
-        xlab, yzero = f", x: {{label: {json.dumps(y)}}}", ', y: {grid: true, label: "count"}' if chart == "histogram" else ", y: {axis: null}"
+        xlab, yzero = f", x: {{label: {json.dumps(y)}{f', ticks: {json.dumps(ticks)}' if ticks else ''}}}", ', y: {grid: true, label: "count"}' if chart == "histogram" else ", y: {axis: null}"
         if swarm:
             yzero += scale("fy", None, "x")
     elif chart == "calendar-heatmap":

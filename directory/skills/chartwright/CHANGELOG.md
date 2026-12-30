@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-1 · 2026-12-30 · Histogram: bars that fit rounded values (1.11.0)
+- because: R-20261230-1
+- files: scripts/cw.py (_bars, build_vega_lite, build_matplotlib, build_observable_plot), tests/test_cw.py (RoundedValueTests), kb/charts/histogram.md
+- The builder left the bars to each library. It now sets the edges itself for values with a rounding step, and leaves fine values and plotly.js, which looks at the step on its own, as they were.
+
 ### C-20261222-5 · 2026-12-22 · Data report names forecasts and filled-in values (1.10.0)
 - because: R-20261222-3
 - files: scripts/cw.py (_filled_runs, _counter_with_gaps, _modelled_values, data_checks), tests/test_cw.py (ModelledValueTests), SKILL.md (Step 2), README.md, RESEARCH.md

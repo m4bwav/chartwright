@@ -3,7 +3,7 @@
 Rendering tests skip when the renderer (vl_convert, matplotlib, mmdc/npx) is absent, so the
 suite passes on a bare machine and proves more where the tools exist.
 """
-import argparse, datetime, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
+import argparse, datetime, io, json, math, os, re, shutil, subprocess, sys, tempfile, unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -1345,6 +1345,70 @@ class DirectoryTests(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "dev/build_directory.py"), "--check"], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, universal_newlines=True)
         self.assertEqual(done.returncode, 0, done.stdout)
+
+
+class RoundedValueTests(unittest.TestCase):
+    """Every bar of a histogram holds the same number of possible values."""
+
+    def bars(self, vals):
+        edges, width, ticks = cw._bars(vals)
+        return edges, width, ticks
+
+    def test_the_width_is_a_multiple_of_the_step(self):
+        import random
+        r = random.Random(4)
+        for step, top in ((1, 99), (0.5, 60), (0.1, 90), (7, 80), (0.25, 400), (5, 300)):
+            vals = [round(step * r.randint(0, top), 2) for _ in range(400)]
+            edges, width, _ = self.bars(vals)
+            self.assertAlmostEqual(width / step, round(width / step), msg=str(step))
+            self.assertLessEqual(len(edges), 91)
+            self.assertTrue(edges[0] <= min(vals) and max(vals) <= edges[-1])
+            held = [sum(a <= round(step * i, 2) < b for i in range(-200, 1200)) for a, b in zip(edges, edges[1:])]
+            self.assertEqual(len(set(held)), 1, (step, held))
+
+    def test_few_values_stand_in_the_middle_of_their_bars(self):
+        self.assertEqual(self.bars([0, 1, 1, 2, 4] * 20), ([-0.5, 0.5, 1.5, 2.5, 3.5, 4.5], 1.0, [0.0, 1.0, 2.0, 3.0, 4.0]))
+        self.assertEqual(self.bars([0, 2, 5] * 30)[1], 1.0)  # the smallest distance is 2, the step is 1
+
+    def test_the_last_value_on_an_edge(self):
+        edges = self.bars([v for v in range(101) for _ in range(3)])[0]
+        self.assertEqual(edges[-1], 100)  # 100 joins 90 to 99
+        edges = self.bars([v % 21 for v in range(400)])[0]
+        self.assertGreater(edges[-1], 20)  # among bars of 2 it would be half as much again
+
+    def test_what_is_left_to_the_library(self):
+        for vals in ([], [3, 3], [None, 1], [i / 7 for i in range(50)], [1e301, 1.0], [1e-320, 1.0]):
+            self.assertIsNone(cw._bars(vals), vals)
+        self.assertEqual(len(self.bars([None, 1, 2])[0]), 3)
+
+    def test_the_targets(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text("v\n" + "".join(f"{v}\n" for v in [0, 0, 1, 2, 2, 3, 6] * 9), encoding="utf-8")
+            made = {t: run("build", "--chart", "histogram", "--target", t, "--data", str(f), "--x", "v")[1] for t in ("vega-lite", "matplotlib", "observable-plot")}
+            x = json.loads(made["vega-lite"][made["vega-lite"].index("{"):])["encoding"]["x"]
+            self.assertEqual((x["bin"], x["axis"]["values"][-1]), ({"extent": [-0.5, 6.5], "step": 1.0, "nice": False}, 6))
+            self.assertIn("bins=[-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]); ax.set_xticks(", made["matplotlib"])
+            self.assertIn("thresholds: [-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]", made["observable-plot"])
+            f.write_text("v\n" + "".join(f"{v}\n" for v in range(101)), encoding="utf-8")
+            out = run("build", "--chart", "histogram", "--target", "observable-plot", "--data", str(f), "--x", "v")[1]
+            last = json.loads(re.search(r"thresholds: (\[[^]]*\])", out)[1])[-1]
+            self.assertTrue(100 < last < 100.1, last)  # Plot leaves out a value on the last edge
+
+    def test_vega_divides(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            vals = [round(1.0265 + i * 0.0001, 4) for i in range(80)] * 5
+            f.write_text("v\n" + "".join(f"{v}\n" for v in vals), encoding="utf-8")
+            out = run("build", "--chart", "histogram", "--target", "vega-lite", "--data", str(f), "--x", "v")[1]
+            b = json.loads(out[out.index("{"):])["encoding"]["x"]["bin"]
+            lo, width = b["extent"][0], b["step"]
+            counts = {}
+            for v in vals:
+                k = math.floor((v - lo) / width + 1e-14)
+                counts[k] = counts.get(k, 0) + 1
+            inner = [counts[k] for k in sorted(counts)][1:-1]
+            self.assertEqual(len(set(inner)), 1, counts)
 
 
 if __name__ == "__main__":

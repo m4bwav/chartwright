@@ -52,6 +52,16 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261230-1 · 2026-12-30 · Histograms of rounded values: the default bars of four libraries
+<!-- harvestwright: book wilkinson-2005-grammar-of-graphics-2e tier - 2026-12-30 -->
+- Summary: Wilkinson, The Grammar of Graphics, 2nd ed. (2005) ch. 7.2.4: the usual formulas for the bar width are wrong for values with few distinct steps; find the step first. Tested on numeric columns with at most 5,000 steps, charts built and drawn, bars read back. While building, 68 columns of 76 tables from government portals; false gaps or bars that can hold 1.5 times as many values as another: matplotlib 31, Observable Plot 14, Vega-Lite 6, plotly.js 0 (15 with `nbinsx: 30`). Held out, 194 columns of 60 Rdatasets tables and one police register: 51, 13 and 6 before, 0 after in all three.
+- The book takes the smallest distance between two values as the step. That fails on 0, 2, 5; the greatest common divisor of the distances is used.
+- Found on the way: Observable Plot leaves out values on or past the last threshold; Vega puts the largest value into the last bar but one when the axis ends on it, and puts a value on an edge into the wrong bar now and then (1 of 194 columns) because it divides.
+- Track: subject
+- Sources: the book; vega-statistics bin, numpy.histogram_bin_edges, Observable Plot 0.6 and plotly.js 3.0.1 as run on 2026-12-30; https://github.com/vincentarelbundock/Rdatasets
+- Magnitude: minor
+- Applied: C-20261230-1
+
 ### R-20261223-1 · 2026-12-23 · evident-charts: test every colour pair as a colour-blind reader sees it
 - Summary: its checker compares every pair of series colours under simulated red-green blindness, and lets a close pair pass when a label, dash or marker says the same thing. Ours compared the hue of the first two colours only, while Vega's default palette has a pair that merges from the 5th category on. Tried on palettes whose makers say which are safe: ColorBrewer, used to set the cut-offs, 44 of 44 unsafe ones named (7 before), 1 of 183 safe ones named wrongly (the same one before); MetBrewer, not used for that, 17 of 32 unsafe ones named (0 before), 1 of 24 safe ones named wrongly (0 before). Not taken: its table checker, which its author removed again after false alarms (0.2.1).
 - Track: subject
