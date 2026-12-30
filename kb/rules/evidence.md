@@ -25,6 +25,7 @@ The studies and practitioner sources the selection rules rest on, with what each
 
 ## Practitioner guidance (secondary, widely adopted)
 
+- **Berinato 2023**, Good Charts, ch. 5: software gives every series a colour of its own, so none stands out; colour the one the chart is about and grey the rest. `cw.py build --focus NAME` does it. Ch. 6: bars of a running total count the first years again in every later bar and always look like growth: draw the steps (a book rule, unverified here).
 - **Financial Times Visual Vocabulary** (https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary): the nine families and the one-line caveat per chart; the taxonomy this knowledge base uses.
 - **Datawrapper blog**: "Which chart type should I use?" (Muth 2025), stacked column advice (2025-02), dual-axis charts (warned against in 2018, accepted with colour-keyed axes when absolute levels matter in "Why I changed my mind on dual-axis charts", Muth 2026-07-23), small multiples (2023-2024), log scales. Editorial, well-argued, current.
 - **From Data to Viz** (https://www.data-to-viz.com): decision tree from data shape to chart, with a caveat page per chart.

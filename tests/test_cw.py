@@ -1615,7 +1615,12 @@ class FocusTests(unittest.TestCase):
         self.assertEqual(spec["transform"], [{"calculate": 'datum["s"] === "Dee" ? 0 : 1', "as": "_rest"}])
         self.assertEqual(spec["encoding"]["order"]["field"], "_rest")
         self.assertEqual(spec["mark"]["stroke"], "white")
-        self.assertEqual(self.chart("--focus", "Dee", chart="stacked-bar", target="chartjs")["data"]["datasets"][0]["label"], "Dee")
+        stack = self.chart("--focus", "Dee", chart="stacked-bar", target="chartjs")["data"]["datasets"]
+        self.assertEqual([(s["label"], s["borderColor"]) for s in stack], [(n, "#ffffff") for n in ("Dee", "Ann", "Bob", "Cy, Inc")])
+
+    def test_one_other_keeps_its_name(self):
+        spec = self.chart("--focus", "a", text="x,s,v\n1,a,1\n1,b,2\n2,a,3\n2,b,1\n")
+        self.assertEqual(spec["encoding"]["color"]["legend"]["labelExpr"], 'datum.value === "b" ? "b" : datum.label')
 
     def test_lint_still_sees_a_stack(self):
         spec = self.chart("--focus", "Dee", chart="stacked-bar")
@@ -1634,6 +1639,7 @@ class FocusTests(unittest.TestCase):
         self.assertEqual((code.count(repr(cw.REST_COLOUR)), code.count(repr(cw.FOCUS_COLOURS[0])), code.count("label=")), (3, 1, 2))
         self.assertIn("other s (3)", code)
         self.assertIn("zorder=3", code)
+        self.assertEqual((code.count("marker='o'"), code.count("marker='.'")), (1, 3))
         self.assertIn("--focus left out", self.chart("--focus", "Bob", target="mermaid"))
         self.assertNotIn("color", self.chart(target="matplotlib"))  # and nothing changes without it
 

@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-4 · 2026-12-30 · `build --focus`: one series in colour, the others grey (1.13.0)
+- because: R-20261230-3
+- files: scripts/cw.py (_focus, _vl_focus, build_chartjs, build_matplotlib, lint_vega_lite, _shares_a_place), tests/test_cw.py (FocusTests), kb/charts/line.md, kb/rules/evidence.md, references/build-and-verify.md
+- A dozen chart pages advise it, and the builder could only colour everything. The linter warned about charts that followed the advice (colour budget, greys alike, touching segments); it no longer does.
+
 ### C-20261230-3 · 2026-12-30 · Lines break where a period has no row (1.12.0)
 - because: R-20261230-2
 - files: scripts/cw.py (_missing_periods, _in_time, _empty_periods, cmd_data), tests/test_cw.py (MissingPeriodTests), kb/charts/line.md, kb/charts/dumbbell.md

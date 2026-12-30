@@ -2,6 +2,12 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.13.0 (2026-12-30)
+
+- `cw.py build --focus NAME` draws the series a chart is about in colour and all others in one grey, with one entry for them in the key. Two names work too, and without `--series` it takes the name of a bar. The line is thicker and lies on top; in a stack the segment sits on the axis. For lines, steps, scatter plots and bars in Vega-Lite, Word, Chart.js, QuickChart and matplotlib; other targets say how to do it by hand. The two colours and the grey also differ in greyscale and for red-green colour blindness.
+- `cw.py lint` no longer warns about such charts: one grey for thirteen series counts as one colour, and bars that stand apart are no touching segments.
+- Drawn from public tables that were not used while building: 178 charts in the last draw, 177 with the named series in its colour and one where that name had no number. No value changed. Without the option, 11 of the 91 charts with a series gave the named series a colour that another one had too, since the palette starts again after ten.
+
 ## 1.12.0 (2026-12-30)
 
 - `cw.py build` no longer joins a line over years, quarters, months or weeks that have no row. The place stays empty, so the line breaks (a column chart keeps a free slot), and a note names the missing periods. Mermaid, PlantUML and the terminal cannot draw a gap: there the note says which two periods stand side by side. `--flag joinGaps` brings the old drawing back. Days are left alone, since markets and offices rest at weekends.
