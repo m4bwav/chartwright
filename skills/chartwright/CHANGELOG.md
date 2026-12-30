@@ -4,10 +4,15 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-2 · 2026-12-30 · Vega-Lite finds columns with a dot in the name (1.11.0)
+- because: found while checking C-20261230-1 on fresh public tables: 18 of 466 columns gave an empty chart, all with a dot in the name
+- files: scripts/cw.py (_vl_names, diverging-bar sort), tests/test_cw.py (VegaNameTests)
+- Names with a dot, a bracket or an apostrophe are escaped in every field of a Vega-Lite spec. Drawn with plain and with awkward names, all chart types come out the same; a double quote or a backslash in a name still fails inside Vega-Lite, and so does a box plot with an apostrophe.
+
 ### C-20261230-1 · 2026-12-30 · Histogram: bars that fit rounded values (1.11.0)
 - because: R-20261230-1
 - files: scripts/cw.py (_bars, build_vega_lite, build_matplotlib, build_observable_plot), tests/test_cw.py (RoundedValueTests), kb/charts/histogram.md
-- The builder left the bars to each library. It now sets the edges itself for values with a rounding step, and leaves fine values and plotly.js, which looks at the step on its own, as they were.
+- The builder left the bars to each library. (The check of 2026-12-30 also found that Vega-Lite could still draw the last two bars as one, in 127 of 1,500 random columns; now in none.) It now sets the edges itself for values with a rounding step, and leaves fine values and plotly.js, which looks at the step on its own, as they were.
 
 ### C-20261222-5 · 2026-12-22 · Data report names forecasts and filled-in values (1.10.0)
 - because: R-20261222-3

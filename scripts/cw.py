@@ -954,7 +954,7 @@ def _vl_composed(chart, rows, x, y, series, base, combine):
     elif chart == "diverging-bar":
         base["mark"] = "bar"
         base["transform"] = [{"calculate": f"datum[{yq}] < 0 ? 'negative' : 'positive'", "as": "sign"}]
-        base["encoding"] = {"y": {**n, "sort": "-x"}, "x": q, "color": {"field": "sign", "type": "nominal", "scale": {"domain": ["positive", "negative"], "range": ["#2a78d6", "#e34948"]}, "legend": None}}
+        base["encoding"] = {"y": {**n, "sort": "-x" if re.search(r"""[.\[\]\\'"]""", y) is None else [r[x] for r in sorted(_merged("bar", rows, x, y, None), key=lambda r: -(_num(r[y]) or 0))]}, "x": q, "color": {"field": "sign", "type": "nominal", "scale": {"domain": ["positive", "negative"], "range": ["#2a78d6", "#e34948"]}, "legend": None}}
     elif chart == "stacked-bar-100":
         base["mark"] = "bar"
         base["encoding"] = {"x": {**n, "axis": {"labelAngle": 0}}, "y": {**q, "stack": "normalize", "axis": {"format": "%"}}, "color": {"field": series, "type": "nominal"}}
@@ -1038,7 +1038,7 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
         if chart == "dumbbell" and not series and not _Y2:
             raise ValueError("dumbbell needs --series <column with the two ends>, or --y2 <column of second values>")
         spec.pop("encoding"); spec.pop("mark")
-        return json.dumps(_vl_source(_vl_composed(chart, rows, x, y, series, spec, combine)), indent=1, ensure_ascii=False) + "\n"
+        return json.dumps(_vl_names(_vl_source(_vl_composed(chart, rows, x, y, series, spec, combine)), (x, y, series, _Y2)), indent=1, ensure_ascii=False) + "\n"
     if (_FORECAST_FROM or _HIGHLIGHT or _PARTIAL_FROM) and chart not in ("line", "multi-line", "step"):
         raise ValueError("--forecast-from and --highlight-latest apply to line, multi-line and step")
     if (_FORECAST_FROM or _HIGHLIGHT or _PARTIAL_FROM) and a_flag("dataByUrl"):
@@ -1110,7 +1110,7 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
         _vl_forecast(spec, rows, x, series, cut=_PARTIAL_FROM, labels=("complete", "partial"))
     if _HIGHLIGHT:
         _vl_highlight_latest(spec, rows, x, y, series)
-    return json.dumps(_vl_source(spec), indent=1, ensure_ascii=False) + "\n"
+    return json.dumps(_vl_names(_vl_source(spec), (x, y, series, _Y2)), indent=1, ensure_ascii=False) + "\n"
 
 
 _SOURCE = _FORECAST_FROM = _PARTIAL_FROM = None
@@ -1120,6 +1120,18 @@ _HIGHLIGHT = _LOG_Y = False
 def _x_after(v, cut) -> bool:
     a, b = _num(v), _num(cut)
     return a >= b if a is not None and b is not None else str(v) >= str(cut)
+
+
+def _vl_names(node, names):
+    """Vega-Lite reads a dot or a bracket in a field name as a path into the row: a column Sepal.Length was looked up as Length in Sepal, and
+    the chart came out empty. A backslash before the sign makes it part of the name again; the rows themselves keep their names."""
+    if isinstance(node, list):
+        return [_vl_names(n, names) for n in node]
+    if not isinstance(node, dict):
+        return node
+    def esc(v):
+        return [esc(n) for n in v] if isinstance(v, list) else re.sub(r"""([.\[\]\\'"])""", r"\\\1", v) if v in names else v
+    return {k: esc(v) if k in ("field", "groupby", "fold") and isinstance(v, (str, list)) else v if k == "data" else _vl_names(v, names) for k, v in node.items()}
 
 
 def _vl_source(spec):

@@ -1416,6 +1416,43 @@ class RoundedValueTests(unittest.TestCase):
             inner = [counts[k] for k in sorted(counts)][1:-1]
             self.assertEqual(len(set(inner)), 1, counts)
 
+    def test_vega_keeps_the_last_two_bars_apart(self):
+        # Vega moves every value past the last bar's start to that start, and (38.05 - 35.35) / 0.1 is a little less than 27
+        for vals in ([round(35.4 + i * 0.1, 1) for i in range(28)] * 3, [round(380.9 + i * 0.1, 1) for i in range(23)] * 9):
+            b = json.loads(cw.build_vega_lite("histogram", [{"v": str(v)} for v in vals], "v", "v", None, "t", "v.csv"))["encoding"]["x"]["bin"]
+            (lo, hi), width = b["extent"], b["step"]
+            used = {math.floor((min(v, hi - width) - lo) / width + 1e-14) for v in vals}
+            self.assertEqual(used, set(range(round((hi - lo) / width))), b)
+
+
+class VegaNameTests(unittest.TestCase):
+    """Vega-Lite takes the dot of Sepal.Length for a path into the row; unescaped, the chart is empty."""
+
+    def fields(self, node):
+        if isinstance(node, list):
+            return [f for n in node for f in self.fields(n)]
+        if not isinstance(node, dict):
+            return []
+        return [v for k, v in node.items() if k == "field"] + [f for k, v in node.items() if k != "data" for f in self.fields(v)]
+
+    def test_every_chart_escapes_its_columns(self):
+        rows = [{"a.b": str(i), "c[0]": str(5 - i), "e'f": g} for i in (1, 2, 3) for g in ("p", "q")]
+        for chart in ("histogram", "bar", "line", "scatter", "slope", "bump", "waterfall", "diverging-bar", "grouped-bar", "heatmap", "dumbbell", "small-multiples"):
+            spec = json.loads(cw.build_vega_lite(chart, [dict(r) for r in rows], "a.b", "c[0]", "e'f", None, "d.csv"))
+            used = {f for f in self.fields(spec) if isinstance(f, str)}
+            self.assertFalse(used & {"a.b", "c[0]", "e'f"}, (chart, used))
+            self.assertTrue(used & {"a\\.b", "c\\[0\\]"}, (chart, used))
+            self.assertIn("a.b", spec["data"]["values"][0], chart)  # the rows keep their names
+
+    def test_plain_names_stay(self):
+        spec = json.loads(cw.build_vega_lite("bar", [{"x col": "a", "y (n)": "3"}], "x col", "y (n)", None, None, "d.csv"))
+        self.assertEqual(set(self.fields(spec)), {"x col", "y (n)"})
+
+    def test_diverging_bars_stay_sorted(self):
+        rows = [{"n": n, "v.x": v} for n, v in (("p", "3"), ("q", "-2"), ("r", "5"))]
+        spec = json.loads(cw.build_vega_lite("diverging-bar", rows, "n", "v.x", None, None, "d.csv"))
+        self.assertEqual(spec["encoding"]["y"]["sort"], ["r", "p", "q"])  # Vega-Lite loses "-x" with an escaped name
+
 
 if __name__ == "__main__":
     unittest.main()
