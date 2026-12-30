@@ -1418,11 +1418,11 @@ class RoundedValueTests(unittest.TestCase):
 
     def test_vega_keeps_the_last_two_bars_apart(self):
         # Vega moves every value past the last bar's start to that start, and (38.05 - 35.35) / 0.1 is a little less than 27
-        for vals in ([round(35.4 + i * 0.1, 1) for i in range(28)] * 3, [round(380.9 + i * 0.1, 1) for i in range(23)] * 9):
+        for vals in ([round(35.4 + i * 0.1, 1) for i in range(28)] * 3, [round(380.9 + i * 0.1, 1) for i in range(23)] * 9, [round(35.4 + i * 0.1, 1) for i in range(28) if math.floor((round(35.4 + i * 0.1, 1) - 35.35) / 0.1 + 1e-14) == i]):
             b = json.loads(cw.build_vega_lite("histogram", [{"v": str(v)} for v in vals], "v", "v", None, "t", "v.csv"))["encoding"]["x"]["bin"]
             (lo, hi), width = b["extent"], b["step"]
             used = {math.floor((min(v, hi - width) - lo) / width + 1e-14) for v in vals}
-            self.assertEqual(used, set(range(round((hi - lo) / width))), b)
+            self.assertEqual(used, {int((v - lo) / width + 1e-4) for v in vals}, b)
 
 
 class MissingPeriodTests(unittest.TestCase):
@@ -1464,7 +1464,7 @@ class MissingPeriodTests(unittest.TestCase):
 
     def test_what_is_left_alone(self):
         days = ["2024-01-04", "2024-01-05", "2024-01-08", "2024-01-09", "2024-01-10", "2024-01-11"]  # a weekend
-        for xs in (days, [2020, 2021, 2022], ["a", "b", "c", "d"], [2020, 2021, 2022, 2023], [1950, 1960, 1970, 1980, *range(1981, 1995)], [2001, 2003, 2008, 2009]):
+        for xs in (days, [2020, 2021, 2022], ["a", "b", "c", "d"], [2020, 2021, 2022, 2023], [1950, 1960, 1970, 1980, *range(1981, 1995)], [2001, 2003, 2008, 2009], [2000, 2002, 2004, 2006, 2008, 2009], [2000, 2001, 2002, 2003, 2050]):
             self.assertEqual(self.drawn(self.rows(*xs))[0], [str(v) for v in xs])
 
     def test_uneven_steps_are_named(self):
@@ -1500,6 +1500,9 @@ class MissingPeriodTests(unittest.TestCase):
                              [[str(y) for y in years if y in (2008, 2009) or name == "b" and 2003 <= y <= 2005] for name in "abc"])
 
     def test_where_no_row_is_added(self):
+        far = self.chart(self.rows(2000, 2001, 2002, 2003, 2050))  # 46 empty years for 5 with a value
+        self.assertIn("46 periods without a row", far)
+        self.assertNotIn("--target vega-lite", far)
         gap = self.rows(2020, 2021, 2022, 2024, 2025)
         self.assertNotIn("without a row", self.chart(gap, "--flag", "joinGaps"))
         out = self.chart(gap, "--flag", "dataByUrl", target="vega-lite")  # the chart reads the file itself

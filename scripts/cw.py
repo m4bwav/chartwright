@@ -794,9 +794,8 @@ def _empty_periods(chart, target, rows, x, y, series):
             shown = list(dict.fromkeys(str(r[x]).strip() for r in out))
             down = shown.index(after) < shown.index(before)  # keepOrder, and the file runs from new to old
             for m in ms[::-1] if down else ms:
-                # the axis takes its labels as they come: a new one goes before the first of the next period, a known one stays in its own series
-                spot, r = next((i, r) for i, r in enumerate(out) if str(r[x]).strip() == (before if down else after)
-                               and (m not in shown or not series or chart in _SLOTS or r[series] == name))
+                # the axis takes its labels as they come, so the new row goes before the first of the next period
+                spot, r = next((i, r) for i, r in enumerate(out) if str(r[x]).strip() == (before if down else after))
                 out.insert(spot, {**dict.fromkeys(rows[0], ""), x: m, **({series: name if chart in _BREAKS else r[series]} if series else {})})
     return out
 
