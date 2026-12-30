@@ -1053,9 +1053,9 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
         spec["encoding"] = {"x": {"field": y, "type": "quantitative", "bin": True}, "y": {"aggregate": "count"}}
         if bars:
             edges, width, ticks = bars
-            put = [math.floor((v - edges[0]) / width + 1e-14) for v in vals if v < edges[-1]]
-            if put != [bisect.bisect_right(edges, v) - 1 for v in vals if v < edges[-1]]:
-                edges = [e - width * 1e-6 for e in edges]  # Vega divides, and 0.3 / 0.1 is a little less than 3
+            put = [math.floor((min(v, edges[-1] - width) - edges[0]) / width + 1e-14) for v in vals]  # as Vega does it, the last bar included
+            if put != [min(bisect.bisect_right(edges, v), len(edges) - 1) - 1 for v in vals]:
+                edges = [edges[0] - width * 1e-6, edges[-1] + width * 1e-6]  # 0.3 / 0.1 is a little less than 3, and the value goes one bar down
             spec["encoding"]["x"].update(bin={"extent": [edges[0], edges[-1]], "step": width, "nice": False}, **({"axis": {"values": ticks}} if ticks else {}))
     elif chart == "heatmap":
         spec["encoding"] = {"x": _vl_cat(rows, x), "y": _vl_cat(rows, series),
