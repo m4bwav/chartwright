@@ -925,6 +925,10 @@ def _rest(names, field) -> str:
 def _vl_focus(spec, rows, x, series, chart, names):
     """names: the value in the rows, a number by now where the text was one -> the text of the file."""
     enc, field = spec["encoding"], series or x
+    if any(isinstance(e, dict) and e.get("field") == field and e.get("type") == "temporal" for e in enc.values()):
+        for r in rows:
+            r["_label"] = r[field]  # Vega turns the dates of the axis into Date objects, and no colour would find its year
+        field = "_label"
     vals = list(names)
     rest = next(v for v in vals if names[v] not in _FOCUS)
     first = json.dumps(_rest(_FOCUS_NAMES, series or x))

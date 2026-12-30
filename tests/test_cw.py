@@ -1534,6 +1534,115 @@ class MissingPeriodTests(unittest.TestCase):
             self.assertNotIn("missing-periods", run("data", str(f))[1])
 
 
+class FocusTests(unittest.TestCase):
+    """--focus: the series the chart is about in colour, the others in one grey."""
+    LONG = "x,s,v\n" + "".join(f"{y},{s},{i + y % 3}\n" for i, s in enumerate(("Ann", "Bob", "Cy, Inc", "Dee")) for y in (2020, 2021, 2022))
+    LONG = LONG.replace("Cy, Inc", '"Cy, Inc"')
+
+    def chart(self, *more, text=LONG, chart="multi-line", target="vega-lite", series=("--series", "s"), rc=0):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text(text, encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                got, out = run("build", "--chart", chart, "--target", target, "--data", str(f), "--x", "x", "--y", "v", *series, *more)
+        self.assertEqual(got, rc, out + err.getvalue())
+        return (json.loads(out[out.index("{\n"):]) if rc == 0 and target in ("vega-lite", "chartjs") else out + err.getvalue())
+
+    def colours(self, spec, by="color"):
+        sc = spec["encoding"][by]["scale"]
+        return dict(zip(sc["domain"], sc["range"]))
+
+    def test_one_series_in_colour(self):
+        spec = self.chart("--focus", "bob")
+        self.assertEqual(self.colours(spec), {"Ann": cw.REST_COLOUR, "Bob": cw.FOCUS_COLOURS[0], "Cy, Inc": cw.REST_COLOUR, "Dee": cw.REST_COLOUR})
+        self.assertEqual(spec["encoding"]["strokeWidth"], {"condition": {"test": 'datum["s"] === "Bob"', "value": 3}, "value": 1.25})
+        rows = spec["data"]["values"]
+        self.assertEqual([r["s"] for r in rows[-3:]], ["Bob"] * 3)  # drawn last, so on top
+        self.assertEqual(len(rows), 12)
+        legend = spec["encoding"]["color"]["legend"]
+        self.assertEqual(legend["values"], ["Bob", "Ann"])
+        self.assertIn("other s (3)", legend["labelExpr"])
+
+    def test_two_names_and_a_name_with_a_comma(self):
+        got = self.colours(self.chart("--focus", "Dee,Ann"))
+        self.assertEqual((got["Dee"], got["Ann"], got["Bob"]), (*cw.FOCUS_COLOURS, cw.REST_COLOUR))
+        self.assertEqual(self.colours(self.chart("--focus", "Cy, Inc"))["Cy, Inc"], cw.FOCUS_COLOURS[0])
+
+    def test_names_that_do_not_fit(self):
+        for name, says in (("Eve", "not in 's'"), ("", "not in 's'"), ("Bob,Eve", "Eve"), ("Ann,Bob,Dee", "one name or two")):
+            self.assertIn(says, self.chart("--focus", name, rc=1), name)
+        self.assertIn("names everything", self.chart("--focus", "a,b", text="x,s,v\n1,a,1\n1,b,2\n2,a,3\n2,b,1\n", rc=1))
+        self.assertIn("--series", self.chart("--focus", "2020", series=(), chart="line", rc=1))
+        self.assertIn("it knows", self.chart("--focus", "Bob", chart="heatmap", rc=1))
+        self.assertIn("inline data", self.chart("--focus", "Bob", "--flag", "dataByUrl", rc=1))
+
+    def test_numbers_as_names(self):
+        spec = self.chart("--focus", "6", text="x,s,v\n1,4,1\n2,4,2\n1,6,3\n2,6,1\n1,8,2\n2,8,2\n")
+        self.assertEqual(self.colours(spec), {4.0: cw.REST_COLOUR, 6.0: cw.FOCUS_COLOURS[0], 8.0: cw.REST_COLOUR})
+        self.assertIn('datum["s"] === 6.0', spec["encoding"]["strokeWidth"]["condition"]["test"])
+
+    def test_the_axis_keeps_its_order(self):
+        text = "x,s,v\nQ3,a,1\nQ1,a,2\nQ1,b,3\nQ2,b,4\n"
+        self.assertEqual(self.chart("--focus", "a", text=text)["encoding"]["x"]["sort"], ["Q3", "Q1", "Q2"])
+
+    def test_a_bar(self):
+        text = "x,v\nnorth,3\nsouth,5\nwest,2\n"
+        spec = self.chart("--focus", "West", text=text, chart="bar", series=())
+        self.assertEqual(self.colours(spec)["west"], cw.FOCUS_COLOURS[0])
+        self.assertIsNone(spec["encoding"]["color"]["legend"])
+        self.assertEqual([f["code"] for f in cw.lint_round7(spec) if f["code"] == "adjacent-contrast"], [])  # the bars stand apart
+        self.assertEqual(self.chart("--focus", "West", text=text, chart="bar", series=(), target="chartjs")["data"]["datasets"][0]["backgroundColor"],
+                         [cw.REST_COLOUR, cw.REST_COLOUR, cw.FOCUS_COLOURS[0]])
+        self.assertIn(f"color=['{cw.REST_COLOUR}', '{cw.REST_COLOUR}', '{cw.FOCUS_COLOURS[0]}']", self.chart("--focus", "west", text=text, chart="bar", series=(), target="matplotlib"))
+
+    def test_a_bar_for_a_missing_year(self):
+        text = "x,v\n2018,3\n2019,4\n2020,5\n2022,6\n2023,7\n"
+        spec = self.chart("--focus", "2022", text=text, chart="column", series=())
+        self.assertEqual([y for y, c in self.colours(spec).items() if c != cw.REST_COLOUR], ["2022"])
+        self.assertEqual(spec["encoding"]["color"]["field"], "_label")  # Vega reads the x column as dates, which match no text
+        self.assertEqual([r["_label"] for r in spec["data"]["values"]], ["2018", "2019", "2020", "2021", "2022", "2023"])
+
+    def test_a_stack_starts_with_the_focus(self):
+        spec = self.chart("--focus", "Dee", chart="stacked-bar")
+        self.assertEqual(spec["transform"], [{"calculate": 'datum["s"] === "Dee" ? 0 : 1', "as": "_rest"}])
+        self.assertEqual(spec["encoding"]["order"]["field"], "_rest")
+        self.assertEqual(spec["mark"]["stroke"], "white")
+        self.assertEqual(self.chart("--focus", "Dee", chart="stacked-bar", target="chartjs")["data"]["datasets"][0]["label"], "Dee")
+
+    def test_the_points_on_top(self):
+        self.assertEqual(self.chart("--focus", "Ann", chart="scatter")["data"]["values"][-1]["s"], "Ann")
+        got = self.chart("--focus", "Ann", chart="scatter", target="chartjs")["data"]["datasets"]
+        self.assertEqual([(s["label"], s["order"]) for s in got], [("Ann", 0), ("Bob", 1), ("Cy, Inc", 1), ("Dee", 1)])
+
+    def test_other_targets(self):
+        lines = self.chart("--focus", "Bob", target="chartjs")["data"]["datasets"]
+        self.assertEqual([(s["borderColor"], s["borderWidth"]) for s in lines], [(cw.FOCUS_COLOURS[0], 3) if s["label"] == "Bob" else (cw.REST_COLOUR, 1.25) for s in lines])
+        code = self.chart("--focus", "Bob", target="matplotlib")
+        self.assertEqual((code.count(repr(cw.REST_COLOUR)), code.count(repr(cw.FOCUS_COLOURS[0])), code.count("label=")), (3, 1, 2))
+        self.assertIn("other s (3)", code)
+        self.assertIn("zorder=3", code)
+        self.assertIn("--focus left out", self.chart("--focus", "Bob", target="mermaid"))
+        self.assertNotIn("color", self.chart(target="matplotlib"))  # and nothing changes without it
+
+    def test_the_colours_hold(self):
+        rgbs = [cw._hex_rgb(c) for c in (*cw.FOCUS_COLOURS, cw.REST_COLOUR)]
+        self.assertEqual(cw._merged_pairs(rgbs), [])
+        self.assertTrue(all(cw._contrast(c, (1, 1, 1) if max(rgbs[0]) <= 1 else (255, 255, 255)) >= 3 for c in rgbs))
+        ls = sorted(cw._lstar(c) for c in rgbs)
+        self.assertTrue(all(b - a >= 10 for a, b in zip(ls, ls[1:])), ls)
+
+    def test_lint_counts_one_grey_once(self):
+        names = [f"n{i}" for i in range(14)]
+        spec = {"mark": "line", "data": {"values": [{"x": x, "s": s, "v": x} for s in names for x in (1, 2, 3)]},
+                "encoding": {"x": {"field": "x", "type": "quantitative"}, "y": {"field": "v", "type": "quantitative"},
+                             "color": {"field": "s", "type": "nominal", "scale": {"domain": names, "range": ["#175b8c"] + ["#949494"] * 13}}}}
+        codes = lambda: {f["code"] for f in cw.lint_vega_lite(spec)}
+        self.assertFalse(codes() & {"colour-budget", "grey-collapse"})
+        spec["encoding"]["color"]["scale"]["range"] = ["#175b8c", "#949494"]  # too short: the colours come round again
+        self.assertIn("colour-budget", codes())
+
+
 class VegaNameTests(unittest.TestCase):
     """Vega-Lite takes the dot of Sepal.Length for a path into the row; unescaped, the chart is empty."""
 
