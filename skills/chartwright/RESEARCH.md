@@ -52,6 +52,17 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261230-4 · 2026-12-30 · Which series a scatter plot shows is the order of the file
+<!-- harvestwright: book chart-bremer-2025 tier - 2026-12-30 -->
+- Summary: Bremer, CHART (2025), mini chapter IV (p. 172-173): where shapes overlap, no colour should win because it was drawn last; she multiplies the colours. Tested on 79 public tables with two number columns and a category of 2 to 8 names. Turning the order of the series round changed the share of a series' points that show their own colour by 25 points of 100 or more in 63 of them. Median of that share for the worst series: 0.40 as we drew it, 0.48 with the rarest series on top, 0.59 in mixed order, 0.37 with multiplied colours; over all points 0.67, 0.66, 0.78 and 0.75. So the aim of the book holds and its remedy does not, on scatter plots.
+- Held out, 97 tables of another draw and of three government portals, drawn by the builder before and after with the series in both orders; the measure is the largest change in a series' share of the coloured pixels. Over a tenth: matplotlib 60 and now 5, Vega-Lite 50 and now 7. On 15 of them Plotly 13 and now 3, ECharts 13 and now 7 (its markers are half transparent, and mixed colours blur the count). Five of the worst that are left hold 204 to 14,869 points in 19 to 77 places.
+- Not tested: whether lines that cross gain from multiplied colours, and what readers make of either.
+- Also in the book, on our pages already: labels inside the chart instead of a key, few pictograms, the same value on two channels.
+- Track: subject
+- Sources: the book; https://github.com/vincentarelbundock/Rdatasets and three government portals as fetched on 2026-12-30
+- Magnitude: minor
+- Applied: C-20261230-6
+
 ### R-20261230-3 · 2026-12-30 · One series in colour, the rest grey
 <!-- harvestwright: book good-charts-2023 tier - 2026-12-30 -->
 - Summary: Berinato, Good Charts (2023) ch. 5, and the Good Charts Workbook ch. 1 and 4: colour the message, grey the context. Our pages said so, `build` could not. Tested on five draws of 140 public tables each: bar, scatter, line and stacked bar of a category with 3 to 30 names, drawn with and without `--focus` and rendered. The draws found four faults: a year on the axis is a date for Vega and matched no colour, a sort list of 3,396 labels ends Vega with a stack overflow, and two lint rules took grey bars that stand apart for one stack. Last draw, nothing changed after it: 178 charts, the same values with and without, all drawn, 177 with the colour in the picture (the other name has no number), no new lint warning. The palette warnings for colour blindness (52) and for too many colours (26) are gone in them.

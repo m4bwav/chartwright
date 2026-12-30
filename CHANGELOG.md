@@ -2,6 +2,15 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.14.0 (2026-12-30)
+
+- Scatter plots with a series no longer depend on the order of the file. Every target drew one series over the other, so the last one hid the rest. `cw.py build` now mixes the points of all series, the same way on every run, for Vega-Lite, Word, Plotly, ECharts, Observable Plot and matplotlib; the legend keeps one entry per series. For Chart.js, QuickChart, Excel, PowerPoint and Google Sheets, which draw series by series, a note says how much of a series lies under another.
+- A note names scatter plots with many points in few places, where no order helps (`582 points stand in about 20 places`).
+- A scatter plot with a missing x value (`NA`, blank) keeps its axis of numbers or dates: `build` leaves such rows out and says how many. Vega-Lite made a category of every number. Seen in 10 of 94 charts from public tables.
+- A note when a scatter plot has names or dates on x and the target only knows numbers there: the chart came out empty without a word.
+- ECharts scatter and bubble plots fit their axes to the data. Both started at 0, so a chart over years was one stripe at the right edge.
+- Measured on 97 public tables that were not used while building, each drawn twice with its series in opposite order: a series gained or lost more than a tenth of the coloured area in 60 matplotlib charts and 50 Vega-Lite charts, now in 5 and 7. Plotly: 13 of 15, now 3; ECharts: 13 of 15, now 7. What is left mostly has many points in few places.
+
 ## 1.13.0 (2026-12-30)
 
 - `cw.py build --focus NAME` draws the series a chart is about in colour and all others in one grey, with one entry for them in the key. Two names work too, and without `--series` it takes the name of a bar. The line is thicker and lies on top; in a stack the segment sits on the axis. For lines, steps, scatter plots and bars in Vega-Lite, Word, Chart.js, QuickChart and matplotlib; other targets say how to do it by hand. The two colours and the grey also differ in greyscale and for red-green colour blindness.
