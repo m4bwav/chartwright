@@ -100,6 +100,8 @@ New to this? Start with [Getting started](https://github.com/m4bwav/chartwright/
 
 Claude Code: add the repo as a marketplace and install (`/plugin marketplace add m4bwav/chartwright` then `/plugin install chartwright@chartwright`), or clone it into a local directory marketplace. Elsewhere, copy `skills/*` into the agent's skill store and keep the plugin folder where the skills can find `scripts/` and `kb/` (two levels up from each SKILL.md). Optional [renderers](https://github.com/m4bwav/chartwright/wiki/Install-Python#optional-the-renderer-packages): `pip install vl-convert-python matplotlib python-pptx openpyxl python-docx`; [Node](https://github.com/m4bwav/chartwright/wiki/Install-Node) plus `@mermaid-js/mermaid-cli` only to rasterise Mermaid.
 
+Google Antigravity: `agy plugin install https://github.com/m4bwav/chartwright`.
+
 ## Privacy
 
 chartwright keeps nothing and runs on your machine: the skills are instructions for the agent, and `scripts/cw.py` is a standard-library Python script that reads the data files you point it at. A few routes reach the network, and only when you choose them:
