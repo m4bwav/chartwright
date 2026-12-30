@@ -40,7 +40,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 - Two values per category in the same unit and the gap between them is the story: before and after, men and women, 2016 and 2026, minimum and maximum.
 - Up to about 30 categories, sorted by one endpoint or by the size of the gap, depending on the headline.
-- The direction of change matters: colour or an arrowhead marks which end is "after".
+- The direction of change matters: colour or an arrowhead marks which end is "after". When the order of the two ends flips between rows, split the rows into two groups with a heading each (Schwabish 2021 ch. 4, a book rule, unverified here).
 - Replacing a two-series `grouped-bar` when the absolute amounts matter less than the difference.
 - Excels at: showing both endpoints and the gap at once, with each read as position on a common scale.
 

@@ -635,6 +635,9 @@ def _modelled_values(cols, rows, kinds, today=None) -> list[dict]:
         first = min(ahead, key=lambda v: _date_key(v, day_first))
         how = "write the dates as YYYY-MM-DD, then cw.py build --forecast-from the first of them" if "/" in first else f"cw.py build --forecast-from {first}"
         out.append({"code": "future-dates", "column": tcol, "message": f"{len(ahead)} rows are dated after today, the first {first}: if they are forecasts, draw them apart from the observations ({how}) and name the forecaster; if not, a two-digit year was read into the wrong century"})
+    holes = _missing_periods(v for v in labels if v)
+    if holes:
+        out.append({"code": "missing-periods", "column": tcol, "message": f"no row for {', '.join(m for _, ms, _ in holes for m in ms[:3])[:80]}{' and more' if sum(len(ms) for _, ms, _ in holes) > 3 else ''}: ask why; build leaves the place empty, so a period in which nothing happened needs a row with 0"})
     groups = {}
     for i, r in enumerate(rows):
         if str(r.get(tcol) or "").strip():
@@ -701,6 +704,100 @@ def _series_split(rows, x, y, series):
         if any(len(v) > 1 for v in groups.values()):
             print(f"note: duplicate {x} values aggregated by {_AGG} ({len(pts)} rows -> {len(groups)} points)", file=sys.stderr)
     return agg
+
+
+def _missing_periods(labels):
+    """The holes in a regular run of years, quarters, months or weeks as [(label before, [missing labels], label after)]; [] when nothing is
+    missing, None when the steps are uneven. Days are left out: markets and offices rest at weekends, and nothing is missing then."""
+    # harvestwright: book better-data-visualizations tier - 2026-12-30 (ch. 5, missing data)
+    at, kinds = {}, set()
+    for v in dict.fromkeys(str(v).strip() for v in labels):
+        m = re.fullmatch(r"([12]\d{3})(?:-(?:Q([1-4])|(\d\d)(?:-(\d\d))?))?", v)
+        if not m:
+            return []
+        year, quarter, month, day = (int(g) if g else 0 for g in m.groups())
+        try:
+            first = dt.date(year, month or 1, day or 1)
+        except ValueError:
+            return []
+        kinds.add("day" if day else "month" if month else "quarter" if quarter else "year")
+        at[first.toordinal() if day else year * 12 + month - 1 if month else year * 4 + quarter - 1 if quarter else year] = v
+    if len(at) < 3 or len(kinds) > 1:
+        return []
+    kind = kinds.pop()
+    write = {"year": lambda n: f"{n}", "quarter": lambda n: f"{n // 4}-Q{n % 4 + 1}", "month": lambda n: f"{n // 12}-{n % 12 + 1:02d}", "day": lambda n: dt.date.fromordinal(n).isoformat()}[kind]
+    if kind == "day":
+        days = [dt.date.fromordinal(n) for n in at]
+        ends = all((d + dt.timedelta(1)).day == 1 for d in days)
+        if ends or len({d.day for d in days}) == 1 and days[0].day < 29:  # one day in every month: count the months
+            kind, at = "month", {d.year * 12 + d.month - 1: d.isoformat() for d in days}
+            def write(n):
+                return (dt.date((n + 1) // 12, (n + 1) % 12 + 1, 1) - dt.timedelta(1) if ends else dt.date(n // 12, n % 12 + 1, days[0].day)).isoformat()
+    ns = sorted(at)
+    steps = [b - a for a, b in zip(ns, ns[1:])]
+    step = max(set(steps), key=lambda d: (steps.count(d), -d))
+    if kind == "day" and step != 7 or len(set(steps)) == 1:
+        return []
+    if steps.count(step) < max(3, 2 / 3 * len(steps)) or any(d % step for d in steps):
+        return None
+    if any(a == b == c != step for a, b, c in zip(steps, steps[1:], steps[2:])):  # every ten years, then every year: a coarser record, not a hole
+        return None
+    return [(at[a], [write(n) for n in range(a + step, b, step)], at[b]) for a, b in zip(ns, ns[1:]) if b - a != step]
+
+
+_BREAKS = {"line", "multi-line", "sparkline", "step", "area", "small-multiples"}  # a line per series, which can break
+_SLOTS = {"column", "grouped-bar", "stacked-bar", "stacked-area", "stacked-bar-100"}  # one axis for all series
+_NO_GAP = {"mermaid", "plantuml", "terminal"}  # these draw an empty value as 0 or skip it
+_TIME_SCALE = {"vega-lite", "docx", "plotly", "observable-plot"}  # an axis in years, not one slot per label
+
+
+def _in_time(chart, rows, x, y):
+    """The rows from old to new. A table with one block per series rarely starts them all in the same year, and an axis that takes its labels
+    as they come then ends with the oldest."""
+    if chart not in _BREAKS | _SLOTS or a_flag("keepOrder") or not all(_is_time(r[x]) and re.match(r"[12]\d{3}|\d+/", str(r[x]).strip()) for r in rows):
+        return rows
+    vals = [_num(r[y]) or 0 for r in rows]
+    if chart in _SLOTS and len(set(vals)) > 2 and vals in (sorted(vals), sorted(vals, reverse=True)):  # ranked by value: the best years, or codes that look like years
+        return rows
+    day_first = any(re.match(r"\s*(1[3-9]|[23]\d)/", r[x]) for r in rows)  # 31/12/2023; else the month leads
+    out = sorted(rows, key=lambda r: _date_key(r[x].strip(), day_first))
+    if list(dict.fromkeys(r[x] for r in out)) != list(dict.fromkeys(r[x] for r in rows)):
+        _note(f"'{x}' was not in order of time in the file: sorted from old to new (--flag keepOrder keeps the file's order)")
+        return out
+    return rows
+
+
+def _empty_periods(chart, target, rows, x, y, series):
+    """The rows with an empty one for each period that has none, so that a line breaks where nothing was recorded and the axis keeps its scale."""
+    if chart not in _BREAKS | _SLOTS or not rows:
+        return rows
+    groups = {}
+    for r in rows:
+        groups.setdefault(r[series] if series and chart in _BREAKS else "", []).append(r)
+    holes = {name: _missing_periods(r[x] for r in rs) or [] for name, rs in groups.items()}
+    if not any(holes.values()):
+        shown = list(dict.fromkeys(str(r[x]).strip() for r in rows))
+        if target not in _TIME_SCALE and shown == sorted(shown) and _missing_periods(shown) != []:
+            _note(f"the steps of '{x}' are uneven, and {target} gives each label the same room: slopes and gaps are not to scale; vega-lite, plotly and observable-plot draw them to scale")
+        return rows
+    lost = [m for h in holes.values() for _, ms, _ in h for m in ms]
+    name, (before, ms, after) = next((n, h[0]) for n, h in holes.items() if h)
+    say = (f"{len(lost)} period{'s' if len(lost) > 1 else ''} without a row, the first {ms[0]}" + (f" to {ms[-1]}" if len(ms) > 1 else "") + (f" ({name})" if name else ""))
+    if target in _NO_GAP or chart == "stacked-area" or a_flag("dataByUrl") or a_flag("joinGaps") or len(lost) > len(rows):
+        if not a_flag("joinGaps"):
+            _note(f"{say}: the chart joins {before} and {after} as if nothing were missing; say so under it" + (", or use --target vega-lite" if target in _NO_GAP else ""))
+        return rows
+    _note(f"{say}: left empty, so {'the line breaks' if chart in _BREAKS else 'the slot stays free'}; where nothing happened add a row with 0, and --flag joinGaps draws it without the gap")
+    out = list(rows)
+    for name, hs in holes.items():
+        for before, ms, after in hs:
+            shown = list(dict.fromkeys(str(r[x]).strip() for r in out))
+            down = shown.index(after) < shown.index(before)  # keepOrder, and the file runs from new to old
+            for m in ms[::-1] if down else ms:
+                # the axis takes its labels as they come, so the new row goes before the first of the next period
+                spot, r = next((i, r) for i, r in enumerate(out) if str(r[x]).strip() == (before if down else after))
+                out.insert(spot, {**dict.fromkeys(rows[0], ""), x: m, **({series: name if chart in _BREAKS else r[series]} if series else {})})
+    return out
 
 
 _ONE_VALUE = {"line", "multi-line", "sparkline", "step", "area", "stacked-area", "bar", "column", "grouped-bar", "stacked-bar", "stacked-bar-100",
@@ -2198,6 +2295,7 @@ def cmd_build(a):
             print(f"column '{c}' not in {cols}")
             return 1
     t = a.target
+    rows = _empty_periods(a.chart, t, _in_time(a.chart, rows, a.x, a.y), a.x, a.y, a.series)
     if a.chart == "table":
         text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)
     elif t == "mermaid":
@@ -3187,7 +3285,7 @@ def _parser():
     p.add_argument("--y2", help="second numeric column: bullet target, range-band upper bound"); p.add_argument("--title", help="chart title (default 'y by x')")
     p.add_argument("--out", help="file to write (default: print the chart)"); p.add_argument("--png", help="matplotlib/pptx/xlsx/docx: the file the generated script writes (chart.png, chart.pptx, chart.xlsx, chart.docx)")
     p.add_argument("--html", action="store_true", help="wrap a web spec in a standalone page")
-    p.add_argument("--flag", nargs="*", help="mermaid: showData, namedSeries; vega-lite: dataByUrl, container; table: total, keepOrder")
+    p.add_argument("--flag", nargs="*", help="mermaid: showData, namedSeries; vega-lite: dataByUrl, container; table: total; table and charts over time: keepOrder; line, area, column: joinGaps")
     p.add_argument("--source", help="vega-lite/docx: 'Source: X, year' subtitle inside the image; table: a line below it")
     p.add_argument("--decimals", type=int, choices=range(0, 13), metavar="N", help="table: decimals of every number column (default: those of the data)")
     p.add_argument("--forecast-from", help="vega-lite line/multi-line/step: x value where the forecast starts (dashed from there)")

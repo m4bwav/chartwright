@@ -52,6 +52,16 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261230-2 · 2026-12-30 · Missing periods in line charts: what our own builder drew
+<!-- harvestwright: book better-data-visualizations tier - 2026-12-30 -->
+- Summary: Schwabish, Better Data Visualizations (2021) ch. 5: a chart must not make a series with missing periods look unbroken. Tested on our builder with Chart.js output: line charts of every table with a year, quarter or month column, with and without a series column. A false join is two drawn neighbours whose distance is not the usual step. While building, 98 charts: 19 had false joins, now 2 (years 1950, 1960, 1970, then every year). Held out, 139 charts of two further draws: 52 before, now 22, all with uneven steps, and `build` says so for each. The first draw found that empty rows went to the wrong place in tables with one block per state, the second a crash when one series was regular and another was not; both are repaired, so the numbers of these draws are not fully blind.
+- A run counts as regular when at least three steps and two thirds of all steps are the same and the others are multiples of it. Three equal longer steps in a row are a coarser record (every ten years, then every year), not a hole.
+- Also in the book, not tested here: draw the difference when the difference is the message; a heavier zero line; two groups when a dumbbell's ends change sides. Its percent against percentage points is no matter of charts.
+- Track: subject
+- Sources: the book; https://github.com/vincentarelbundock/Rdatasets and three government portals, as fetched on 2026-12-30
+- Magnitude: minor
+- Applied: C-20261230-3
+
 ### R-20261230-1 · 2026-12-30 · Histograms of rounded values: the default bars of four libraries
 <!-- harvestwright: book wilkinson-2005-grammar-of-graphics-2e tier - 2026-12-30 -->
 - Summary: Wilkinson, The Grammar of Graphics, 2nd ed. (2005) ch. 7.2.4: the usual formulas for the bar width are wrong for values with few distinct steps; find the step first. Tested on numeric columns with at most 5,000 steps, charts built and drawn, bars read back. While building, 68 columns of 76 tables from government portals; false gaps or bars that can hold 1.5 times as many values as another: matplotlib 31, Observable Plot 14, Vega-Lite 6, plotly.js 0 (15 with `nbinsx: 30`). Held out, 194 columns of 60 Rdatasets tables and one police register: 51, 13 and 6 before, 0 after in all three.
