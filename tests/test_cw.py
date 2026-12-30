@@ -1609,7 +1609,7 @@ class MixedScatterTests(unittest.TestCase):
         rows = [(i % 5, i % 4, "ab"[i % 2]) for i in range(100)]
         for more in ((), ("--series", "s"), ("--title", "t")):
             self.assertIn("100 points stand in about 20 places", self.chart("vega-lite", *more, rows=rows)[1])
-        self.assertNotIn("places", self.chart("vega-lite", rows=rows[:99])[1])
+        self.assertNotIn("places", self.chart("vega-lite", rows=[(i % 2, i % 4, "a") for i in range(99)])[1])  # too few to matter
         self.assertNotIn("places", self.chart("vega-lite", rows=[(i % 7, i % 3, "a") for i in range(100)])[1])  # 21 places
 
     def test_a_series_without_a_name(self):
