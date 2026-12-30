@@ -1585,6 +1585,10 @@ class FocusTests(unittest.TestCase):
     def test_the_axis_keeps_its_order(self):
         text = "x,s,v\nQ3,a,1\nQ1,a,2\nQ1,b,3\nQ2,b,4\n"
         self.assertEqual(self.chart("--focus", "a", text=text)["encoding"]["x"]["sort"], ["Q3", "Q1", "Q2"])
+        long = "x,s,v\n" + "".join(f"n{i},{'ab'[i % 2]},{i}\n" for i in range(600))
+        spec = self.chart("--focus", "a", text=long)
+        self.assertIsNone(spec["encoding"]["x"]["sort"])  # Vega fails on a list of thousands
+        self.assertEqual([r["s"] for r in spec["data"]["values"][:3]], ["a", "b", "a"])
 
     def test_a_bar(self):
         text = "x,v\nnorth,3\nsouth,5\nwest,2\n"
@@ -1601,6 +1605,7 @@ class FocusTests(unittest.TestCase):
         spec = self.chart("--focus", "2022", text=text, chart="column", series=())
         self.assertEqual([y for y, c in self.colours(spec).items() if c != cw.REST_COLOUR], ["2022"])
         self.assertEqual(spec["encoding"]["color"]["field"], "_label")  # Vega reads the x column as dates, which match no text
+        self.assertEqual([f["code"] for f in cw.lint_round7(spec) if f["code"] == "adjacent-contrast"], [])
         self.assertEqual([r["_label"] for r in spec["data"]["values"]], ["2018", "2019", "2020", "2021", "2022", "2023"])
 
     def test_a_stack_starts_with_the_focus(self):
@@ -1609,6 +1614,11 @@ class FocusTests(unittest.TestCase):
         self.assertEqual(spec["encoding"]["order"]["field"], "_rest")
         self.assertEqual(spec["mark"]["stroke"], "white")
         self.assertEqual(self.chart("--focus", "Dee", chart="stacked-bar", target="chartjs")["data"]["datasets"][0]["label"], "Dee")
+
+    def test_lint_still_sees_a_stack(self):
+        spec = self.chart("--focus", "Dee", chart="stacked-bar")
+        spec["mark"] = "bar"  # no white edge
+        self.assertEqual([f["code"] for f in cw.lint_round7(spec) if f["code"] == "adjacent-contrast"], ["adjacent-contrast"])
 
     def test_the_points_on_top(self):
         self.assertEqual(self.chart("--focus", "Ann", chart="scatter")["data"]["values"][-1]["s"], "Ann")

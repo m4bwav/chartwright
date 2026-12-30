@@ -936,9 +936,10 @@ def _vl_focus(spec, rows, x, series, chart, names):
                     "legend": {"values": [*(v for f in _FOCUS for v in vals if names[v] == f), rest], "labelExpr": f"datum.value === {json.dumps(rest)} ? {first} : datum.label"} if series else None}
     inside = " || ".join(f"datum[{json.dumps(field)}] === {json.dumps(v)}" for v in vals if names[v] in _FOCUS)
     if chart in ("line", "multi-line", "step"):  # the coloured line is thicker and lies on top
-        if "sort" in enc["x"]:
-            enc["x"]["sort"] = list(dict.fromkeys(r[x] for r in rows))
-        rows.sort(key=lambda r: names[r[field]] in _FOCUS)
+        places = list(dict.fromkeys(r[x] for r in rows)) if "sort" in enc["x"] else []
+        if len(places) <= 500:  # Vega fails on a list of thousands; there the line keeps its place among the others
+            enc["x"].update({"sort": places} if places else {})
+            rows.sort(key=lambda r: names[r[field]] in _FOCUS)
         enc["strokeWidth"] = {"condition": {"test": inside, "value": 3}, "value": 1.25}
     elif chart == "scatter":
         rows.sort(key=lambda r: names[r[field]] in _FOCUS)
@@ -3165,6 +3166,12 @@ def _days(v):
         return None
 
 
+def _shares_a_place(rows, enc, field) -> bool:
+    """Whether two colours stand in one bar. A bar each, one of them coloured, touches nothing."""
+    at = [e["field"] for e in (enc.get("x"), enc.get("y")) if isinstance(e, dict) and isinstance(e.get("field"), str) and e.get("type") != "quantitative"]
+    return not at or len({(*(str(r.get(f)) for f in at), str(r.get(field))) for r in rows}) > len({tuple(str(r.get(f)) for f in at) for r in rows})
+
+
 def lint_round7(spec: dict) -> list[dict]:
     out = []
 
@@ -3244,7 +3251,7 @@ def lint_round7(spec: dict) -> list[dict]:
         if any(_sat(c) < 0.1 for c in rgbs) and sum(1 for c in rgbs if _sat(c) >= 0.25) > 2:
             add("highlight-too-much", "grey context with more than two accent colours: when everything is highlighted nothing is; keep one or two (Few 2006 p. 100; the cap of two is reader-set)")
         # adjacent-contrast (Abbott 2024 4.4.2; WCAG 1.4.11): touching segments need 3:1 or a separating stroke
-        stacked = (mark == "bar" and col.get("field") and col["field"] not in [(enc.get(k) or {}).get("field") for k in ("x", "y")] and any(col["field"] in r for r in rows) and not enc.get("xOffset") and not enc.get("yOffset")) or mark == "arc"
+        stacked = (mark == "bar" and col.get("field") and _shares_a_place(rows, enc, col["field"]) and any(col["field"] in r for r in rows) and not enc.get("xOffset") and not enc.get("yOffset")) or mark == "arc"
         if stacked and len(rgbs) >= 2 and not mdict.get("stroke"):
             low = [f"{a}/{b}" for a, b, p, q in zip(rng, rng[1:], rgbs, rgbs[1:]) if _contrast(p, q) < 3]
             if low:
