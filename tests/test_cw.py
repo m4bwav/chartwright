@@ -1534,6 +1534,45 @@ class MissingPeriodTests(unittest.TestCase):
             self.assertNotIn("missing-periods", run("data", str(f))[1])
 
 
+class GroupedOverTimeTests(unittest.TestCase):
+    """Vega-Lite ignores an offset on a time scale: grouped bars over years were drawn as one stack."""
+
+    def spec(self, text, *more):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text(text, encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc, out = run("build", "--chart", "grouped-bar", "--target", "vega-lite", "--data", str(f), "--x", "x", "--y", "v", "--series", "s.t", *more)
+        self.assertEqual(rc, 0, err.getvalue())
+        return json.loads(out[out.index("{\n"):]), err.getvalue()
+
+    def test_a_place_for_each_period(self):
+        spec, _ = self.spec("x,s.t,v\n2020,a,1\n2020,b,2\n2021,a,3\n2021,b,4\n")
+        self.assertEqual(spec["encoding"]["x"], {"field": "x", "type": "ordinal", "sort": None, "scale": {"domain": ["2020", "2021"]}, "axis": {"labelExpr": "utcFormat(toDate(datum.value), '%Y')"}})
+        self.assertEqual(spec["encoding"]["xOffset"]["title"], "s.t")  # not s\\.t, as the escaped field would have it
+        self.assertEqual([f["code"] for f in cw.lint_book_rules(spec) + cw.lint_vega_lite(spec) if f["code"] in ("offset-on-scale", "uneven-time")], [])
+
+    def test_a_file_read_by_the_browser(self):
+        spec, _ = self.spec("x,s.t,v\n2020,a,1\n2020,b,2\n2021,a,3\n2021,b,4\n", "--flag", "dataByUrl")
+        self.assertEqual(spec["data"]["format"], {"type": "csv", "parse": {"x": "string"}})
+
+    def test_lint_names_the_stack(self):
+        spec, _ = self.spec("x,s.t,v\n2020,a,1\n2020,b,2\n2021,a,3\n2021,b,4\n")
+        spec["encoding"]["x"] = {"field": "x", "type": "temporal"}
+        self.assertIn("offset-on-scale", [f["code"] for f in cw.lint_book_rules(spec)])
+
+    def test_an_empty_period_keeps_its_place(self):
+        spec, _ = self.spec("x,s.t,v\n" + "".join(f"{y},{s},1\n" for y in (2015, 2016, 2017, 2018, 2021) for s in "ab"))
+        self.assertEqual(spec["encoding"]["x"]["scale"]["domain"], [str(y) for y in range(2015, 2022)])
+
+    def test_uneven_years(self):
+        text = "x,s.t,v\n" + "".join(f"{y},{s},1\n" for y in (2015, 2016, 2021, 2034) for s in "ab")
+        spec, said = self.spec(text)
+        self.assertIn("--chart multi-line draws them to scale", said)
+        self.assertIn("groups of bars need this axis", next(f["message"] for f in cw.lint_vega_lite(spec) if f["code"] == "uneven-time"))
+
+
 class FocusTests(unittest.TestCase):
     """--focus: the series the chart is about in colour, the others in one grey."""
     LONG = "x,s,v\n" + "".join(f"{y},{s},{i + y % 3}\n" for i, s in enumerate(("Ann", "Bob", "Cy, Inc", "Dee")) for y in (2020, 2021, 2022))
@@ -1581,6 +1620,31 @@ class FocusTests(unittest.TestCase):
         spec = self.chart("--focus", "6", text="x,s,v\n1,4,1\n2,4,2\n1,6,3\n2,6,1\n1,8,2\n2,8,2\n")
         self.assertEqual(self.colours(spec), {4.0: cw.REST_COLOUR, 6.0: cw.FOCUS_COLOURS[0], 8.0: cw.REST_COLOUR})
         self.assertIn('datum["s"] === 6.0', spec["encoding"]["strokeWidth"]["condition"]["test"])
+
+    def test_one_and_one_point_nought(self):
+        spec = self.chart("--focus", "1", text="x,s,v\n1,1,1\n1,1.0,2\n1,2,3\n2,2,1\n", chart="scatter")  # one number for Vega-Lite
+        self.assertEqual(self.colours(spec), {1.0: cw.FOCUS_COLOURS[0], 2.0: cw.REST_COLOUR})
+
+    def test_a_name_that_fits_twice(self):
+        text = "x,s,v\n1,US,1\n1,us,2\n1,uk,3\n"
+        self.assertIn("has US and us", self.chart("--focus", "Us", text=text, rc=1))
+        self.assertEqual(self.colours(self.chart("--focus", "us", text=text))["us"], cw.FOCUS_COLOURS[0])
+
+    def test_a_name_without_a_number(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text("x,s,v\n1,a,\n2,a,\n1,b,1\n2,b,2\n", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                got, _ = run("build", "--chart", "line", "--target", "vega-lite", "--data", str(f), "--x", "x", "--y", "v", "--series", "s", "--focus", "a")
+        self.assertEqual(got, 0)
+        self.assertIn("no number in 'v'", err.getvalue())
+
+    def test_a_bar_with_a_series_is_a_stack(self):
+        spec = self.chart("--focus", "Dee", chart="bar")
+        self.assertEqual(spec["mark"]["stroke"], "white")
+        self.assertEqual(spec["encoding"]["order"]["field"], "_rest")
+        self.assertNotIn("order", self.chart("--focus", "Dee", chart="grouped-bar")["encoding"])
 
     def test_the_axis_keeps_its_order(self):
         text = "x,s,v\nQ3,a,1\nQ1,a,2\nQ1,b,3\nQ2,b,4\n"

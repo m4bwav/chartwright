@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-5 · 2026-12-30 · Grouped bars over time stand side by side in Vega-Lite (1.13.0)
+- because: found while checking C-20261230-4 on fresh tables: every grouped bar chart over years came out as one stack, with or without `--focus`
+- files: scripts/cw.py (build_vega_lite, _vl_names, _empty_periods, lint_round7, lint_vega_lite), tests/test_cw.py (GroupedOverTimeTests, FocusTests)
+- Vega-Lite ignores xOffset on a time scale, so the periods are now places on an ordinal axis; lint names such specs (offset-on-scale). Uneven steps get a note, since that axis is not to scale. Also: a bar chart with a series is a stack for `--focus` too, and titles show a dotted name without its backslash.
+
 ### C-20261230-4 · 2026-12-30 · `build --focus`: one series in colour, the others grey (1.13.0)
 - because: R-20261230-3
 - files: scripts/cw.py (_focus, _vl_focus, build_chartjs, build_matplotlib, lint_vega_lite, _shares_a_place), tests/test_cw.py (FocusTests), kb/charts/line.md, kb/rules/evidence.md, references/build-and-verify.md

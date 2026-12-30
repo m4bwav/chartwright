@@ -777,8 +777,9 @@ def _empty_periods(chart, target, rows, x, y, series):
     holes = {name: _missing_periods(r[x] for r in rs) or [] for name, rs in groups.items()}
     if not any(holes.values()):
         shown = list(dict.fromkeys(str(r[x]).strip() for r in rows))
-        if target not in _TIME_SCALE and shown == sorted(shown) and _missing_periods(shown) != []:
-            _note(f"the steps of '{x}' are uneven, and {target} gives each label the same room: slopes and gaps are not to scale; vega-lite, plotly and observable-plot draw them to scale")
+        grouped = chart == "grouped-bar" and target in ("vega-lite", "docx")
+        if (target not in _TIME_SCALE or grouped) and shown == sorted(shown) and _missing_periods(shown) != []:
+            _note(f"the steps of '{x}' are uneven, and {target} gives each label the same room: slopes and gaps are not to scale; {'--chart multi-line draws' if grouped else 'vega-lite, plotly and observable-plot draw'} them to scale")
         return rows
     lost = [m for h in holes.values() for _, ms, _ in h for m in ms]
     name, (before, ms, after) = next((n, h[0]) for n, h in holes.items() if h)
@@ -898,7 +899,11 @@ def _focus(names, given, field) -> list:
     """--focus as the names in the data: 'France', 'france' and 'France,Spain'; two at most."""
     # harvestwright: book good-charts-2023 tier - 2026-12-30 (ch. 5, isolate the main idea)
     def find(v):
-        return next((n for n in names if n.strip() == v), None) or next((n for n in names if n.strip().lower() == v.lower()), None)
+        exact = [n for n in names if n.strip() == v]
+        near = exact or [n for n in names if n.strip().lower() == v.lower()]
+        if not exact and len(near) > 1:
+            raise ValueError(f"--focus {v}: '{field}' has {' and '.join(near)}; write the one you mean as the data has it")
+        return near[0] if near else None
     whole = find(given.strip())
     asked = [given.strip()] if whole else [v.strip() for v in given.split(",") if v.strip()]
     found = list(dict.fromkeys(find(v) for v in asked))
@@ -943,7 +948,7 @@ def _vl_focus(spec, rows, x, series, chart, names):
         enc["strokeWidth"] = {"condition": {"test": inside, "value": 3}, "value": 1.25}
     elif chart == "scatter":
         rows.sort(key=lambda r: names[r[field]] in _FOCUS)
-    elif chart == "stacked-bar":
+    elif series and "xOffset" not in enc:  # a bar or column with a series is a stack too
         spec["mark"] = {"type": "bar", "stroke": "white", "strokeWidth": 1}  # grey beside grey would be one block
         spec["transform"] = [{"calculate": f"{inside} ? 0 : 1", "as": "_rest"}]  # on the axis, where its heights can be compared
         enc["order"] = {"field": "_rest", "type": "quantitative"}
@@ -1253,6 +1258,12 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             if chart == "grouped-bar":
                 spec["encoding"]["color"] = _vl_cat(rows, series)
                 spec["encoding"]["xOffset"] = _vl_cat(rows, series)
+                if xk == "temporal":  # an offset does nothing on a time scale: the bars would stand on top of each other
+                    fmt = (xe.get("axis") or {}).get("format")
+                    places = list(dict.fromkeys(r[x] for r in rows))  # written out: Vega-Lite drops a period whose rows hold no number
+                    if a_flag("dataByUrl"):
+                        spec["data"]["format"] = {"type": "csv", "parse": {x: "string"}}  # else 2020 is read as a number, which is no label of this axis
+                    spec["encoding"]["x"] = {"field": x, "type": "ordinal", "sort": None, **({"scale": {"domain": places}} if len(places) <= 500 else {}), **({"axis": {"labelExpr": f"utcFormat(toDate(datum.value), '{fmt}')"}} if fmt else {})}
             if chart == "bubble":
                 spec["encoding"]["size"] = {"field": series, "type": "quantitative"}
                 spec["encoding"].pop("color")
@@ -1262,7 +1273,8 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             spec["layer"] = [{"mark": "rule", "encoding": {**enc, v2: {"datum": 0}}},
                              {"mark": {"type": "point", "filled": True, "size": 80}, "encoding": enc}]
     if _FOCUS:
-        _vl_focus(spec, rows, x, series, chart, {r[series or x]: v for r, v in zip(rows, texts)})
+        names = {r[series or x]: v for r, v in sorted(zip(rows, texts), key=lambda p: p[1] in _FOCUS)}  # 1 and 1.0 are one number: the named one counts
+        _vl_focus(spec, rows, x, series, chart, dict(sorted(names.items(), key=lambda p: _FOCUS_NAMES.index(p[1]))))
     if _LOG_Y and chart in ("line", "multi-line", "step", "scatter"):
         ye = spec["encoding"]["y"]
         ye["scale"] = {"type": "log"}  # log needs no zero; says so in the title (lint log-axis-unexplained)
@@ -1294,7 +1306,10 @@ def _vl_names(node, names):
         return node
     def esc(v):
         return [esc(n) for n in v] if isinstance(v, list) else re.sub(r"""([.\[\]\\'"])""", r"\\\1", v) if v in names else v
-    return {k: esc(v) if k in ("field", "groupby", "fold") and isinstance(v, (str, list)) else v if k == "data" else _vl_names(v, names) for k, v in node.items()}
+    out = {k: esc(v) if k in ("field", "groupby", "fold") and isinstance(v, (str, list)) else v if k == "data" else _vl_names(v, names) for k, v in node.items()}
+    if "type" in node and out.get("field") != node.get("field") and not {"title", "aggregate", "bin"} & set(node):
+        out["title"] = node["field"]  # the axis would show the backslash
+    return out
 
 
 def _vl_source(spec):
@@ -2386,6 +2401,9 @@ def cmd_build(a):
             _note(f"--focus left out: vega-lite, docx, chartjs, quickchart and matplotlib know it; in {t} give the series '{a.focus}' a colour and the others {REST_COLOUR} by hand")
         else:
             _FOCUS = _focus(_FOCUS_NAMES, a.focus, a.series or a.x)
+            for name in _FOCUS:
+                if all(_num(r[a.y]) is None for r in rows if r[a.series or a.x] == name):
+                    _note(f"--focus {name}: no number in '{a.y}', so nothing of it is drawn")
     if a.chart == "table":
         text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)
     elif t == "mermaid":
@@ -2815,7 +2833,8 @@ def lint_vega_lite(spec: dict) -> list[dict]:
             vals = {str(r.get(f, "")) for r in values}
             if all(_is_time(v) for v in vals) and len(vals) >= 3 and not _even_steps(vals):
                 add("fail", "uneven-time", f"{name} '{f}' holds dates but is typed {ax.get('type')}: unequal gaps are drawn equal; "
-                    + ("add the missing quarters with null as the value" if any("Q" in v for v in vals) else "use type temporal"))
+                    + ("add the missing quarters with null as the value" if any("Q" in v for v in vals) else
+                       "groups of bars need this axis, so say so in the text, or use lines on a time scale" if enc.get(name + "Offset") else "use type temporal"))
     # area scale (Tufte ch. 2, pp. 69-71): Vega-Lite size is area already; squaring it again inflates
     ssc = (enc.get("size") or {}).get("scale") or {}
     if ssc.get("type") == "pow" and (ssc.get("exponent") or 1) >= 2:
@@ -3087,6 +3106,9 @@ def lint_book_rules(spec: dict) -> list[dict]:
             labels = {str(r.get(x["field"], "")) for r in rows}
             if labels and not all(_is_time(v) or _num(v) is not None or _ORDERED_LABEL.match(v) for v in labels):
                 add("line-over-categories", f"line joins the categories of '{x['field']}', which have no order: use bars or a dot plot, a dumbbell for two dates, a slope chart for change (Knaflic et al. 2024 ch. 2)")
+        for at, by in (("x", "xOffset"), ("y", "yOffset")):
+            if mark == "bar" and enc.get(by) and (enc.get(at) or {}).get("type") in ("temporal", "quantitative") and not {"timeUnit", "bin"} & set(enc[at]):
+                add("offset-on-scale", f"{by} does nothing on a {enc[at]['type']} axis, and the groups are drawn as one stack: make '{enc[at].get('field')}' ordinal")
         # unsorted-bars (Knaflic et al. 2024 ch. 5): categories in alphabetical order hide the ranking
         if mark == "bar" and not enc.get("xOffset") and not enc.get("yOffset"):
             for cat, val in ((x, y), (y, x)):
