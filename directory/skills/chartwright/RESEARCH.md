@@ -52,6 +52,16 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261230-3 · 2026-12-30 · One series in colour, the rest grey
+<!-- harvestwright: book good-charts-2023 tier - 2026-12-30 -->
+- Summary: Berinato, Good Charts (2023) ch. 5, and the Good Charts Workbook ch. 1 and 4: colour the message, grey the context. Our pages said so, `build` could not. Tested on five draws of 140 public tables each: bar, scatter, line and stacked bar of a category with 3 to 30 names, drawn with and without `--focus` and rendered. The draws found four faults: a year on the axis is a date for Vega and matched no colour, a sort list of 3,396 labels ends Vega with a stack overflow, and two lint rules took grey bars that stand apart for one stack. Last draw, nothing changed after it: 178 charts, the same values with and without, all drawn, 177 with the colour in the picture (the other name has no number), no new lint warning. The palette warnings for colour blindness (52) and for too many colours (26) are gone in them.
+- Without the option Vega's ten colours come round again: in 11 of 91 charts with a series the one asked for shared its colour with another.
+- Also in the book, not built: a warning for a running total before bars are made of it (ch. 6).
+- Track: subject
+- Sources: both books; https://github.com/vincentarelbundock/Rdatasets as fetched on 2026-12-30
+- Magnitude: minor
+- Applied: C-20261230-4
+
 ### R-20261230-2 · 2026-12-30 · Missing periods in line charts: what our own builder drew
 <!-- harvestwright: book better-data-visualizations tier - 2026-12-30 -->
 - Summary: Schwabish, Better Data Visualizations (2021) ch. 5: a chart must not make a series with missing periods look unbroken. Tested on our builder with Chart.js output: line charts of every table with a year, quarter or month column, with and without a series column. A false join is two drawn neighbours whose distance is not the usual step. While building, 98 charts: 19 had false joins, now 2 (years 1950, 1960, 1970, then every year). Held out, 139 charts of two further draws: 52 before, now 22, all with uneven steps, and `build` says so for each. The first draw found that empty rows went to the wrong place in tables with one block per state, the second a crash when one series was regular and another was not; both are repaired, so the numbers of these draws are not fully blind.

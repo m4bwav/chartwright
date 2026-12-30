@@ -40,7 +40,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 - A continuous measure sampled over ordered time (or another ordered axis): prices, temperatures, traffic, rates.
 - The point is the shape of change: trend, seasonality, inflection, crossing of two series.
-- Up to about five series that the reader must compare at the same moments; for more, grey them and highlight one, or use small multiples.
+- Up to about five series that the reader must compare at the same moments; for more, grey them and highlight one (`cw.py build --focus NAME`), or use small multiples.
 - Many points (hundreds or thousands): a line stays legible where bars turn into a wall.
 - Excels at: showing slope and shape at a glance; the eye reads slope and crossing points quickly (Franconeri et al. 2021).
 
