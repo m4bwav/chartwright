@@ -888,6 +888,62 @@ def _g(v) -> str:
 SERIES_COLOURS = ("#2a7ddf", "#d55e00", "#009e73", "#cc79a7", "#f31659")
 
 
+# --focus: the named series in colour, all others in one grey. The three keep 10 L* apart, so they differ in greyscale too, and all reach 3:1 on white.
+FOCUS_COLOURS, REST_COLOUR = ("#175b8c", "#c0531d"), "#949494"
+_FOCUS_CHARTS = {"line", "multi-line", "step", "scatter", "bar", "column", "grouped-bar", "stacked-bar"}
+_FOCUS, _FOCUS_NAMES = [], []
+
+
+def _focus(names, given, field) -> list:
+    """--focus as the names in the data: 'France', 'france' and 'France,Spain'; two at most."""
+    # harvestwright: book good-charts-2023 tier - 2026-12-30 (ch. 5, isolate the main idea)
+    def find(v):
+        return next((n for n in names if n.strip() == v), None) or next((n for n in names if n.strip().lower() == v.lower()), None)
+    whole = find(given.strip())
+    asked = [given.strip()] if whole else [v.strip() for v in given.split(",") if v.strip()]
+    found = list(dict.fromkeys(find(v) for v in asked))
+    if not asked or None in found:
+        lost = [v for v in asked if find(v) is None]
+        raise ValueError(f"--focus {', '.join(lost) or repr(given)}: not in '{field}' ({', '.join(names[:12])}{', ...' if len(names) > 12 else ''})")
+    if len(found) > 2:
+        raise ValueError("--focus takes one name or two: when everything stands out, nothing does")
+    if len(found) == len(names):
+        raise ValueError(f"--focus names everything in '{field}': leave it out, or name the one the chart is about")
+    return found
+
+
+def _focus_colour(name) -> str:
+    return FOCUS_COLOURS[_FOCUS.index(name)] if name in _FOCUS else REST_COLOUR
+
+
+def _rest(names, field) -> str:
+    """The key's entry for the grey marks: the name when there is one, else how many."""
+    rest = [n for n in names if n not in _FOCUS]
+    return rest[0] if len(rest) == 1 else f"other {field} ({len(rest)})"
+
+
+def _vl_focus(spec, rows, x, series, chart, names):
+    """names: the value in the rows, a number by now where the text was one -> the text of the file."""
+    enc, field = spec["encoding"], series or x
+    vals = list(names)
+    rest = next(v for v in vals if names[v] not in _FOCUS)
+    first = json.dumps(_rest(_FOCUS_NAMES, series or x))
+    enc["color"] = {"field": field, "type": "nominal", "scale": {"domain": vals, "range": [_focus_colour(names[v]) for v in vals]},
+                    "legend": {"values": [*(v for f in _FOCUS for v in vals if names[v] == f), rest], "labelExpr": f"datum.value === {json.dumps(rest)} ? {first} : datum.label"} if series else None}
+    inside = " || ".join(f"datum[{json.dumps(field)}] === {json.dumps(v)}" for v in vals if names[v] in _FOCUS)
+    if chart in ("line", "multi-line", "step"):  # the coloured line is thicker and lies on top
+        if "sort" in enc["x"]:
+            enc["x"]["sort"] = list(dict.fromkeys(r[x] for r in rows))
+        rows.sort(key=lambda r: names[r[field]] in _FOCUS)
+        enc["strokeWidth"] = {"condition": {"test": inside, "value": 3}, "value": 1.25}
+    elif chart == "scatter":
+        rows.sort(key=lambda r: names[r[field]] in _FOCUS)
+    elif chart == "stacked-bar":
+        spec["mark"] = {"type": "bar", "stroke": "white", "strokeWidth": 1}  # grey beside grey would be one block
+        spec["transform"] = [{"calculate": f"{inside} ? 0 : 1", "as": "_rest"}]  # on the axis, where its heights can be compared
+        enc["order"] = {"field": "_rest", "type": "quantitative"}
+
+
 def _mt(s) -> str:
     """The title of a pie, quadrant or radar: the bare rest of the line. Quotes would be drawn, and %% would end it."""
     return " ".join(str(s).split()).replace("%%", "%")
@@ -1123,6 +1179,7 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
     spec = {"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "title": title or f"{y} by {x}",
             "data": {"url": Path(data_path).name} if a_flag("dataByUrl") else {"values": rows},
             "mark": VL_MARKS.get(chart, "bar"), "width": "container" if a_flag("container") else 600, "height": 320, "encoding": {}}
+    texts = [r[series or x] for r in rows] if _FOCUS else []
     for r in rows:  # numbers as numbers so Vega-Lite does not treat them as strings
         for k in (x, y, series, _Y2):
             if k and _num(r.get(k)) is not None and not _is_time(r.get(k)):
@@ -1140,6 +1197,8 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
         raise ValueError("--forecast-from and --highlight-latest apply to line, multi-line and step")
     if (_FORECAST_FROM or _HIGHLIGHT or _PARTIAL_FROM) and a_flag("dataByUrl"):
         raise ValueError("--forecast-from and --highlight-latest need inline data (drop --flag dataByUrl)")
+    if _FOCUS and a_flag("dataByUrl"):
+        raise ValueError("--focus needs inline data (drop --flag dataByUrl)")
     if chart in ("pie", "donut"):
         spec["mark"] = {"type": "arc", "innerRadius": 60} if chart == "donut" else "arc"
         spec["encoding"] = {"theta": {**combine, "field": y, "type": "quantitative"}, "color": {"field": x, "type": "nominal"}}
@@ -1197,6 +1256,8 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             vk, v2 = ("x", "x2") if horizontal else ("y", "y2")
             spec["layer"] = [{"mark": "rule", "encoding": {**enc, v2: {"datum": 0}}},
                              {"mark": {"type": "point", "filled": True, "size": 80}, "encoding": enc}]
+    if _FOCUS:
+        _vl_focus(spec, rows, x, series, chart, {r[series or x]: v for r, v in zip(rows, texts)})
     if _LOG_Y and chart in ("line", "multi-line", "step", "scatter"):
         ye = spec["encoding"]["y"]
         ye["scale"] = {"type": "log"}  # log needs no zero; says so in the title (lint log-axis-unexplained)
@@ -1396,6 +1457,15 @@ def build_chartjs(chart, rows, x, y, series, title):
             if chart == "step":
                 ds["stepped"] = True
             datasets.append(ds)
+    if _FOCUS and series:
+        for i, ds in enumerate(datasets):
+            on = ds["label"] in _FOCUS
+            ds.update(backgroundColor=_focus_colour(ds["label"]), borderColor="#ffffff" if chart == "stacked-bar" else _focus_colour(ds["label"]),
+                      **({"borderWidth": 3 if on else 1.25} if kind == "line" else {"borderWidth": 1} if chart == "stacked-bar" else {}), **({"order": 0 if on else 1} if kind in ("line", "scatter") else {}))
+        if chart == "stacked-bar":
+            datasets.sort(key=lambda ds: ds["label"] not in _FOCUS)
+    elif _FOCUS:
+        datasets[0]["backgroundColor"] = [_focus_colour(l) for l in labels]
     cfg = {"type": kind, "data": {"labels": labels, "datasets": datasets},
            "options": {"responsive": True, "plugins": {"title": {"display": True, "text": title or f"{y} by {x}"},
                                                        "legend": {"display": bool(series) or kind in ("pie", "doughnut", "polarArea")}}}}
@@ -1455,19 +1525,26 @@ def build_matplotlib(chart, rows, x, y, series, title, out):
             pts = [p for p in pts if p[1] is not None and (chart != "scatter" or _num(p[0]) is not None)]
         xs = [p[0] for p in pts]
         ys = [math.nan if p[1] is None else p[1] for p in pts]
-        label = f", label={name!r}" if name else ""
+        label, wide_line, tint = f", label={name!r}" if name else "", 2, ""
+        dot = "o" if not _FOCUS or name in _FOCUS else "."
+        if _FOCUS and series:
+            on, tint = name in _FOCUS, f", color={_focus_colour(name)!r}"
+            label = label if on else f", label={_rest(_FOCUS_NAMES, series)!r}" if name == next(n for n in groups if n not in _FOCUS) else ""
+            wide_line, tint = (3, tint + ", zorder=3") if on else (1.25, tint)
+        elif _FOCUS:
+            tint = f", color={[_focus_colour(v) for v in xs]!r}"
         if chart in ("line", "multi-line", "step"):
             ds = ", drawstyle='steps-post'" if chart == "step" else ""
-            lines.append(f"ax.plot({xs!r}, {ys!r}, marker='o', linewidth=2{ds}{label})")
+            lines.append(f"ax.plot({xs!r}, {ys!r}, marker={dot!r}, linewidth={wide_line}{ds}{tint}{label})")
         elif chart == "area":
             lines.append(f"ax.fill_between(range(len({xs!r})), {ys!r}, alpha=0.35{label}); ax.plot({ys!r}, linewidth=2); ax.set_xticks(range(len({xs!r})), {xs!r})")
         elif chart in ("bar", "column", "grouped-bar") and len(groups) > 1:  # side by side, not on top of each other
             at = [round(cats.index(v) + (i - (len(groups) - 1) / 2) * wide, 4) for v in xs]
-            lines.append(f"ax.bar({at!r}, {ys!r}, width={round(wide, 4)}{label})")
+            lines.append(f"ax.bar({at!r}, {ys!r}, width={round(wide, 4)}{tint}{label})")
         elif chart in ("bar", "column", "grouped-bar"):
-            lines.append(f"ax.bar({xs!r}, {ys!r}{label})")
+            lines.append(f"ax.bar({xs!r}, {ys!r}{tint}{label})")
         elif chart == "scatter":
-            lines.append(f"ax.scatter({[_num(v) for v in xs]!r}, {ys!r}{label})")
+            lines.append(f"ax.scatter({[_num(v) for v in xs]!r}, {ys!r}{tint}{label})")
         elif chart == "histogram":
             edges, _, ticks = _bars(ys) or ("auto", None, None)
             lines.append(f"ax.hist({ys!r}, bins={edges!r})" + (f"; ax.set_xticks({ticks!r})" if ticks else ""))
@@ -2270,7 +2347,7 @@ def lint_markdown(path, fix=False) -> tuple[list[dict], list[str]]:
 
 
 def cmd_build(a):
-    global _AGG, _Y2, _SOURCE, _FORECAST_FROM, _HIGHLIGHT, _PARTIAL_FROM, _LOG_Y
+    global _AGG, _Y2, _SOURCE, _FORECAST_FROM, _HIGHLIGHT, _PARTIAL_FROM, _LOG_Y, _FOCUS, _FOCUS_NAMES
     _AGG = a.agg or ("none" if a.chart in _EACH_ROW else "sum")
     if a.chart == "histogram":
         a.y = a.y or a.x
@@ -2296,6 +2373,14 @@ def cmd_build(a):
             return 1
     t = a.target
     rows = _empty_periods(a.chart, t, _in_time(a.chart, rows, a.x, a.y), a.x, a.y, a.series)
+    _FOCUS, _FOCUS_NAMES = [], list(dict.fromkeys(r[a.series or a.x] for r in rows))
+    if a.focus is not None:
+        if a.chart not in _FOCUS_CHARTS or (a.chart in ("line", "multi-line", "step", "scatter", "grouped-bar", "stacked-bar") and not a.series):
+            raise ValueError(f"--focus colours one series and greys the others: {'add --series' if a.chart in _FOCUS_CHARTS else 'it knows ' + ', '.join(sorted(_FOCUS_CHARTS))}")
+        if t not in ("vega-lite", "docx", "chartjs", "quickchart", "matplotlib"):
+            _note(f"--focus left out: vega-lite, docx, chartjs, quickchart and matplotlib know it; in {t} give the series '{a.focus}' a colour and the others {REST_COLOUR} by hand")
+        else:
+            _FOCUS = _focus(_FOCUS_NAMES, a.focus, a.series or a.x)
     if a.chart == "table":
         text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)
     elif t == "mermaid":
@@ -2744,6 +2829,8 @@ def lint_vega_lite(spec: dict) -> list[dict]:
     # colour budget (Munzner ch. 10, p. 226): background and default grey count too
     rng = [c for c in ((col.get("scale") or {}).get("range") or []) if isinstance(c, str)]
     n_cat = len({r.get(col["field"]) for r in values}) if col.get("field") and col.get("type") == "nominal" and values else len(rng)
+    if len(rng) >= n_cat:
+        n_cat = len(set(rng)) or n_cat  # one grey for all but one series is one colour more, not ten
     if n_cat + 2 > 12:
         add("warn", "colour-budget", f"{n_cat} hues plus background and grey exceed about 12 distinguishable colours: fold to Other or facet")
     rgbs = [c for c in (_hex_rgb(c) for c in rng) if c]
@@ -2753,7 +2840,7 @@ def lint_vega_lite(spec: dict) -> list[dict]:
         green = lambda h: h is not None and 75 < h < 165
         if (red(h0) and green(h1)) or (green(h0) and red(h1)):
             add("warn", "red-green-pair", "the first two series differ as red against green, which colour-blind readers lose (Tufte ch. 9, p. 183): use blue against orange")
-        ls = sorted(_lstar(c) for c in rgbs)
+        ls = sorted(_lstar(c) for c in dict.fromkeys(map(tuple, rgbs)))
         close = [b - a for a, b in zip(ls, ls[1:]) if b - a < 10]
         if close:
             add("warn", "grey-collapse", f"range colours {min(close):.1f} L* apart merge in greyscale (Munzner ch. 6, p. 140; 10 L* is a reader-set threshold)")
@@ -3153,7 +3240,7 @@ def lint_round7(spec: dict) -> list[dict]:
         if any(_sat(c) < 0.1 for c in rgbs) and sum(1 for c in rgbs if _sat(c) >= 0.25) > 2:
             add("highlight-too-much", "grey context with more than two accent colours: when everything is highlighted nothing is; keep one or two (Few 2006 p. 100; the cap of two is reader-set)")
         # adjacent-contrast (Abbott 2024 4.4.2; WCAG 1.4.11): touching segments need 3:1 or a separating stroke
-        stacked = (mark == "bar" and col.get("field") and any(col["field"] in r for r in rows) and not enc.get("xOffset") and not enc.get("yOffset")) or mark == "arc"
+        stacked = (mark == "bar" and col.get("field") and col["field"] not in [(enc.get(k) or {}).get("field") for k in ("x", "y")] and any(col["field"] in r for r in rows) and not enc.get("xOffset") and not enc.get("yOffset")) or mark == "arc"
         if stacked and len(rgbs) >= 2 and not mdict.get("stroke"):
             low = [f"{a}/{b}" for a, b, p, q in zip(rng, rng[1:], rgbs, rgbs[1:]) if _contrast(p, q) < 3]
             if low:
@@ -3290,6 +3377,7 @@ def _parser():
     p.add_argument("--decimals", type=int, choices=range(0, 13), metavar="N", help="table: decimals of every number column (default: those of the data)")
     p.add_argument("--forecast-from", help="vega-lite line/multi-line/step: x value where the forecast starts (dashed from there)")
     p.add_argument("--highlight-latest", action="store_true", help="vega-lite line/multi-line/step: dot and label on the newest point only")
+    p.add_argument("--focus", metavar="NAME[,NAME]", help="the series the chart is about, or the bar when there is no --series: it gets the colour, all others one grey (vega-lite, docx, chartjs, quickchart, matplotlib)")
     p.add_argument("--partial-from", help="vega-lite line/multi-line/step: x value where an incomplete period starts (dashed, labelled 'partial')")
     p.add_argument("--log-y", action="store_true", help="vega-lite line/multi-line/step/scatter: log y axis, titled as such")
     p.add_argument("--agg", choices=["sum", "mean", "none"], help="how rows with the same category and series combine (default sum; charts that draw every row, such as scatter and boxplot: none)")
