@@ -48,6 +48,7 @@ sources: [https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocab
 
 - Implying causation: a scatter shows association; the title must not say "X drives Y" unless the design supports it.
 - Overplotting: thousands of points at the same spot become a blob; use alpha, smaller markers, sampling, `hexbin` or `density-2d`.
+- Groups drawn one over the other: the last one hides the rest, so the order of the file decides what is seen. Mix the points of all groups before drawing; `cw.py build` does it for Vega-Lite, Plotly, ECharts, Observable Plot and matplotlib. Multiplying the colours (`mix-blend-mode`) showed fewer points in their own colour than mixing did (RESEARCH R-20261230-4).
 - Two time series against time: that is a `line` (or a `connected-scatter` if the pair's path matters), not a scatter of one against the other, unless the relationship is the question.
 - Categorical x: that is a `strip` or `dot-plot`.
 - Dual y axes as a substitute for a scatter: two lines on two scales invent crossings; plot the pair as a scatter or index both.
@@ -105,7 +106,7 @@ Not drawable in Mermaid (`xychart` has no point series). Render with the vega-li
 
 ### matplotlib
 
-`ax.scatter(x, y, s=30, alpha=0.7, label=name, marker="o")` per group with distinct markers, `ax.legend()`, `ax.annotate(name, (xi, yi))` for outliers; `numpy.polyfit` or `seaborn.regplot` for a trend line. `cw.py build --chart scatter --target matplotlib --data points.csv --x income --y life_expectancy --out chart.py --png chart.png` then `cw.py render --target matplotlib --in chart.py --out chart.png`.
+`ax.scatter(x, y, s=30, alpha=0.7, label=name, marker="o")` per group with distinct markers (for groups that overlap: one call with the points mixed and `c=` a colour per point), `ax.legend()`, `ax.annotate(name, (xi, yi))` for outliers; `numpy.polyfit` or `seaborn.regplot` for a trend line. `cw.py build --chart scatter --target matplotlib --data points.csv --x income --y life_expectancy --out chart.py --png chart.png` then `cw.py render --target matplotlib --in chart.py --out chart.png`.
 
 ### echarts
 

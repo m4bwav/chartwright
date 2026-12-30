@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-6 · 2026-12-30 · Scatter plots mix their series (1.14.0)
+- because: R-20261230-4
+- files: scripts/cw.py (_mixed, _in_turns, _buried, build_vega_lite, build_plotly, build_echarts, build_observable_plot, build_matplotlib), tests/test_cw.py (MixedScatterTests), kb/charts/scatter.md, references/build-and-verify.md
+- Points were drawn series by series, so the order of the file decided which group a reader saw. Targets with a colour per point get the points in a fixed mixed order; Plotly and ECharts get each series in twelve parts, taken in turns. The others print a note. ECharts scatter axes fit the data.
+
 ### C-20261230-5 · 2026-12-30 · Grouped bars over time stand side by side in Vega-Lite (1.13.0)
 - because: found while checking C-20261230-4 on fresh tables: every grouped bar chart over years came out as one stack, with or without `--focus`
 - files: scripts/cw.py (build_vega_lite, _vl_names, _empty_periods, lint_round7, lint_vega_lite), tests/test_cw.py (GroupedOverTimeTests, FocusTests)

@@ -1534,6 +1534,89 @@ class MissingPeriodTests(unittest.TestCase):
             self.assertNotIn("missing-periods", run("data", str(f))[1])
 
 
+class MixedScatterTests(unittest.TestCase):
+    """A scatter plot whose series were drawn one over the other showed whichever came last in the file."""
+    ROWS = [(i % 40, i * 7 % 40, "ann" if i < 200 else "bob") for i in range(400)]
+
+    def chart(self, target, *more, rows=ROWS):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "v.csv"
+            f.write_text("x,v,s\n" + "".join(f"{a},{b},{s}\n" for a, b, s in rows), encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc, out = run("build", "--chart", "scatter", "--target", target, "--data", str(f), "--x", "x", "--y", "v", *(more or ("--series", "s")))
+        self.assertEqual(rc, 0, err.getvalue())
+        return out, err.getvalue()
+
+    def taken_in_turns(self, order):
+        """Neither half of the drawing belongs to one series."""
+        half = order[len(order) // 2:]
+        self.assertEqual(len(order), 400)
+        self.assertTrue(0.35 < half.count("bob") / len(half) < 0.65, half.count("bob") / len(half))
+
+    def test_vega_lite(self):
+        out, _ = self.chart("vega-lite")
+        rows = json.loads(out)["data"]["values"]
+        self.taken_in_turns([r["s"] for r in rows])
+        self.assertEqual(sorted((r["x"], r["v"], r["s"]) for r in rows), sorted(self.ROWS))
+        self.assertEqual(out, self.chart("vega-lite")[0])  # the same on every run
+
+    def test_plotly_keeps_one_legend_entry(self):
+        traces = json.loads(self.chart("plotly")[0])["data"]
+        self.taken_in_turns([t["name"] for t in traces for _ in t["x"]])
+        self.assertEqual([t["name"] for t in traces if t["showlegend"]], ["ann", "bob"])
+        self.assertEqual({(t["name"], t["legendgroup"], t["marker"]["color"]) for t in traces}, {("ann", "ann", "#1f77b4"), ("bob", "bob", "#ff7f0e")})
+        self.assertEqual(sorted((float(a), b, t["name"]) for t in traces for a, b in zip(t["x"], t["y"])), sorted(self.ROWS))
+
+    def test_echarts(self):
+        opt = json.loads(self.chart("echarts")[0])
+        self.taken_in_turns([t["name"] for t in opt["series"] for _ in t["data"]])
+        self.assertEqual([t["name"] for t in opt["series"][:4]], ["ann", "bob", "bob", "ann"])  # there and back, so no series is always the later one
+        self.assertTrue(opt["xAxis"]["scale"] and opt["yAxis"]["scale"])  # years from 0 on are one stripe
+
+    def test_observable_plot(self):
+        out, _ = self.chart("observable-plot")
+        self.taken_in_turns(re.findall(r'"s": "(\w+)"', out))
+
+    def test_matplotlib(self):
+        out, _ = self.chart("matplotlib")
+        self.taken_in_turns([{"C0": "ann", "C1": "bob"}[c] for c in re.findall(r"'(C\d)'", out.split("c=[")[1])])
+        self.assertIn("ax.scatter([], [], color='C1', label='bob')", out)
+
+    def test_a_note_where_the_target_cannot(self):
+        for target in ("chartjs", "quickchart", "xlsx", "pptx", "gsheets"):
+            self.assertIn("points of 'ann' lie under a series", self.chart(target)[1], target)
+        apart = [(a, b + (100 if s == "bob" else 0), s) for a, b, s in self.ROWS]
+        self.assertNotIn("lie under", self.chart("chartjs", rows=apart)[1])
+        self.assertNotIn("lie under", self.chart("vega-lite")[1])
+
+    def test_one_series_and_no_series(self):
+        one = [(a, b, "ann") for a, b, _ in self.ROWS[:20]]
+        for target in ("vega-lite", "plotly", "echarts", "observable-plot", "matplotlib", "chartjs"):
+            self.chart(target, rows=one)
+            self.chart(target, "--title", "t", rows=one)
+        self.assertEqual(len(json.loads(self.chart("plotly", rows=one)[0])["data"]), 1)
+
+    def test_focus_lies_on_top(self):
+        rows = json.loads(self.chart("vega-lite", "--series", "s", "--focus", "ann")[0])["data"]["values"]
+        self.assertEqual({r["s"] for r in rows[-200:]}, {"ann"})
+        out, _ = self.chart("matplotlib", "--series", "s", "--focus", "ann")
+        self.assertIn("zorder=3", out)
+        self.assertNotIn("c=[", out)
+        self.assertNotIn("lie under", self.chart("chartjs", "--series", "s", "--focus", "ann")[1])
+
+    def test_many_points_in_one_place(self):
+        rows = [(i % 5, i % 4, "ab"[i % 2]) for i in range(100)]
+        for more in ((), ("--series", "s"), ("--title", "t")):
+            self.assertIn("100 points stand in about 20 places", self.chart("vega-lite", *more, rows=rows)[1])
+        self.assertNotIn("places", self.chart("vega-lite", rows=rows[:99])[1])
+        self.assertNotIn("places", self.chart("vega-lite", rows=[(i % 7, i % 3, "a") for i in range(100)])[1])  # 21 places
+
+    def test_a_series_without_a_name(self):
+        traces = json.loads(self.chart("plotly", rows=[(a, b, "" if s == "ann" else s) for a, b, s in self.ROWS])[0])["data"]
+        self.assertEqual({(t["name"], t["legendgroup"]) for t in traces}, {("(blank)", "(blank)"), ("bob", "bob")})  # without a group the parts would answer a click one by one
+
+
 class GroupedOverTimeTests(unittest.TestCase):
     """Vega-Lite ignores an offset on a time scale: grouped bars over years were drawn as one stack."""
 

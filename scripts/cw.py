@@ -28,7 +28,7 @@ Commands
   targets                       list render targets
 """
 from __future__ import annotations
-import argparse, bisect, csv, datetime as dt, errno, html, json, math, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import argparse, bisect, csv, datetime as dt, errno, html, json, math, os, random, re, shutil, subprocess, sys, tempfile, unicodedata
 from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
 
@@ -878,6 +878,43 @@ def _mq(s) -> str:
     return '"' + str(s).replace('"', "'") + '"'
 
 
+def _mixed(items) -> list:
+    """The points of a scatter plot in an order that has nothing to do with their series, the same one on every run.
+    Drawn series by series, the last one lies on top of all others, and the order of the file decides what a reader sees."""
+    # harvestwright: book chart-bremer-2025 tier - 2026-12-30 (mini chapter IV: no colour should win by being drawn last)
+    out = list(items)
+    random.Random(len(out)).shuffle(out)
+    return out
+
+
+def _in_turns(groups, k=12) -> list:
+    """(name, whether it is the first part, points): each series in k parts, one of each after the other, there and back again.
+    For targets that draw one series over the other and take no colour per point."""
+    parts = [(name, _mixed(pts)) for name, pts in groups.items()]
+    return [(name, i == 0, pts[i::k]) for i in range(k) for name, pts in parts[::-1 if i % 2 else 1] if pts[i::k]]
+
+
+def _buried(groups, one_by_one) -> None:
+    """Notes on points nobody will see: many in one place, or under a later series where the target draws them one by one."""
+    pts = [(i, _num(px), py) for i, g in enumerate(groups.values()) for px, py in g if _num(px) is not None and py is not None]
+    if not pts:
+        return
+    lo = [min(p[k] for p in pts) for k in (1, 2)]
+    span = [(max(p[k] for p in pts) - lo[k - 1]) or 1 for k in (1, 2)]
+    place = lambda p: (int((p[1] - lo[0]) / span[0] * 100), int((p[2] - lo[1]) / span[1] * 50))  # about the size of a marker
+    top = {}
+    for p in pts:
+        top[place(p)] = p[0]
+    if len(pts) >= 100 and len(pts) >= 5 * len(top):
+        _note(f"{len(pts)} points stand in about {len(top)} places, and only the top one of each shows: count them (heatmap, hexbin or density-2d), or spread them out")
+    if len(groups) < 2 or not one_by_one:
+        return
+    share = [(sum(top[place(p)] > i for p in own) / len(own), name) for i, name in enumerate(groups) for own in [[p for p in pts if p[0] == i]] if own]
+    worst, name = max(share)
+    if worst >= 0.25:
+        _note(f"{worst:.0%} of the points of '{name}' lie under a series that is drawn later: --target vega-lite, plotly, echarts, observable-plot and matplotlib draw the series mixed")
+
+
 def _g(v) -> str:
     """A number as plain digits. Mermaid reads no exponent, and ":g" writes one from a million up (and rounds to six digits)."""
     return "0" if v is None else format(Decimal(f"{v:.15g}"), "f")
@@ -1275,6 +1312,8 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
     if _FOCUS:
         names = {r[series or x]: v for r, v in sorted(zip(rows, texts), key=lambda p: p[1] in _FOCUS)}  # 1 and 1.0 are one number: the named one counts
         _vl_focus(spec, rows, x, series, chart, dict(sorted(names.items(), key=lambda p: _FOCUS_NAMES.index(p[1]))))
+    elif chart == "scatter" and series and not a_flag("dataByUrl"):
+        rows[:] = _mixed(rows)
     if _LOG_Y and chart in ("line", "multi-line", "step", "scatter"):
         ye = spec["encoding"]["y"]
         ye["scale"] = {"type": "log"}  # log needs no zero; says so in the title (lint log-axis-unexplained)
@@ -1374,6 +1413,9 @@ def _two_ends(rows, x, y, series):
     return cats, [d.get((c, ends[0])) for c in cats], [d.get((c, ends[1])) for c in cats], (ends[0], ends[1])
 
 
+_PLOTLY_COLOURS = ("#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf")  # those of Plotly.js
+
+
 def build_plotly(chart, rows, x, y, series, title):
     if chart == "heatmap":
         rows = _merged(chart, rows, x, y, series)
@@ -1444,6 +1486,10 @@ def build_plotly(chart, rows, x, y, series, title):
             if chart == "scatter":
                 tr["mode"] = "markers"
             traces.append(tr)  # a box trace with x draws one box per category
+        if chart == "scatter" and len(groups) > 1:  # one entry in the legend, and a click there still takes the whole series
+            tint = dict(zip(groups, _PLOTLY_COLOURS * (len(groups) // len(_PLOTLY_COLOURS) + 1)))
+            traces = [{"type": kind, "name": name or "(blank)", "x": [p[0] for p in part], "y": [p[1] for p in part], "mode": "markers", "legendgroup": name or "(blank)", "showlegend": first,
+                       "marker": {"color": tint[name]}} for name, first, part in _in_turns(groups)]
         if kind == "box" and series:
             layout["boxmode"] = "group"
         if chart == "stacked-bar":
@@ -1540,6 +1586,7 @@ def build_matplotlib(chart, rows, x, y, series, title, out):
     cats, wide = list(dict.fromkeys(r[x] for r in rows)), 0.8 / max(len(groups), 1)
     if chart in ("bar", "column", "grouped-bar") and len(groups) > 1:
         lines.append(f"ax.set_xticks(range({len(cats)}), {cats!r})")
+    mixed = []
     for i, (name, pts) in enumerate(groups.items()):
         if chart in ("pie", "donut", "histogram", "scatter"):  # no mark for a missing value
             pts = [p for p in pts if p[1] is not None and (chart != "scatter" or _num(p[0]) is not None)]
@@ -1563,6 +1610,9 @@ def build_matplotlib(chart, rows, x, y, series, title, out):
             lines.append(f"ax.bar({at!r}, {ys!r}, width={round(wide, 4)}{tint}{label})")
         elif chart in ("bar", "column", "grouped-bar"):
             lines.append(f"ax.bar({xs!r}, {ys!r}{tint}{label})")
+        elif chart == "scatter" and len(groups) > 1 and not _FOCUS:  # one call for all points, mixed, and an empty one per series for the legend
+            mixed += [(_num(v), w, f"C{i % 10}") for v, w in zip(xs, ys)]
+            lines.append(f"ax.scatter([], [], color='C{i % 10}'{label})")
         elif chart == "scatter":
             lines.append(f"ax.scatter({[_num(v) for v in xs]!r}, {ys!r}{tint}{label})")
         elif chart == "histogram":
@@ -1573,6 +1623,9 @@ def build_matplotlib(chart, rows, x, y, series, title, out):
             lines.append(f"ax.pie({ys!r}, labels={xs!r}, autopct='%1.0f%%', startangle=90{wp}); ax.axis('equal')")
         else:
             raise ValueError(f"matplotlib has no recipe for '{chart}'")
+    if mixed:
+        mx, my, mc = map(list, zip(*_mixed(mixed)))
+        lines.append(f"ax.scatter({mx!r}, {my!r}, c={mc!r})")
     if chart not in ("pie", "donut"):
         lines += [f"ax.set_xlabel({x!r}); ax.set_ylabel({y!r})" if chart != "histogram" else f"ax.set_xlabel({y!r}); ax.set_ylabel('count')", "ax.spines[['top','right']].set_visible(False)", "ax.grid(axis='y', alpha=0.3)"]
         if len(rows) > 8:
@@ -1654,14 +1707,15 @@ def build_echarts(chart, rows, x, y, series, title):
         opt["series"] = [{"type": "heatmap", "data": [[xs.index(r[x]), ys.index(r[series]), _num(r[y])] for r in rows], "label": {"show": True}}]
     elif kind == "scatter":
         opt["tooltip"] = {"trigger": "item"}
-        opt["xAxis"] = {"type": "value", "name": x}; opt["yAxis"] = {"type": "value", "name": y}
+        opt["xAxis"] = {"type": "value", "name": x, "scale": True}; opt["yAxis"] = {"type": "value", "name": y, "scale": True}  # else both start at 0, and years are one stripe
         if chart == "bubble":
             pts, top = _bubbles(rows, x, y, series)
             opt["legend"] = {"show": False}
             opt["series"] = [{"type": "scatter", "name": y, "data": [{"value": list(p), "symbolSize": round(40 * math.sqrt(p[2] / top), 1)} for p in pts],
                               "itemStyle": {"opacity": 0.6}}]
         else:
-            opt["series"] = [{"type": "scatter", "name": name or y, "data": [[_num(px), py] for px, py in pts], "symbolSize": 12} for name, pts in groups.items()]
+            opt["series"] = [{"type": "scatter", "name": name or ("(blank)" if series else y), "data": [[_num(px), py] for px, py in part], "symbolSize": 12}
+                             for name, _, part in (_in_turns(groups) if len(groups) > 1 else [("", True, pts) for pts in groups.values()])]  # parts of one name share a colour and a legend entry
     else:
         opt["xAxis"] = {"type": "category", "data": xs, "name": x, "boundaryGap": kind == "bar"}
         opt["yAxis"] = {"type": "value", "name": y}
@@ -1907,6 +1961,8 @@ def build_observable_plot(chart, rows, x, y, series, title):
         order["x"] = []  # a time scale needs no list
         for d in data:
             d["x"] = f"__DATE__{_iso_utc(d['x'])}"
+    if chart == "scatter" and series:
+        data = _mixed(data)
     s = (', stroke: "s"' if series else "") + (", marker: true" if chart in ("line", "multi-line") and len(data) <= 40 * len(groups) else "")  # a point between two gaps has no line
     f = ', fill: "s"' if series else ""
     swarm = ', fy: "x"' if isinstance(data[0]["x"], str) and len({d["x"] for d in data}) > 1 else ""  # one row per group
@@ -2404,6 +2460,8 @@ def cmd_build(a):
             for name in _FOCUS:
                 if all(_num(r[a.y]) is None for r in rows if r[a.series or a.x] == name):
                     _note(f"--focus {name}: no number in '{a.y}', so nothing of it is drawn")
+    if a.chart == "scatter":
+        _buried(_series_split(rows, a.x, a.y, a.series), t in ("chartjs", "quickchart", "pptx", "xlsx", "gsheets") and not _FOCUS)
     if a.chart == "table":
         text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)
     elif t == "mermaid":
