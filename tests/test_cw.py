@@ -1596,6 +1596,8 @@ class FocusTests(unittest.TestCase):
         self.assertEqual(self.colours(spec)["west"], cw.FOCUS_COLOURS[0])
         self.assertIsNone(spec["encoding"]["color"]["legend"])
         self.assertEqual([f["code"] for f in cw.lint_round7(spec) if f["code"] == "adjacent-contrast"], [])  # the bars stand apart
+        spec = self.chart("--focus", "3", text="x,v\n1,3\n2,5\n3,2\n", chart="bar", series=())
+        self.assertEqual([f["code"] for f in cw.lint_round7(spec) if f["code"] == "adjacent-contrast"], [])
         self.assertEqual(self.chart("--focus", "West", text=text, chart="bar", series=(), target="chartjs")["data"]["datasets"][0]["backgroundColor"],
                          [cw.REST_COLOUR, cw.REST_COLOUR, cw.FOCUS_COLOURS[0]])
         self.assertIn(f"color=['{cw.REST_COLOUR}', '{cw.REST_COLOUR}', '{cw.FOCUS_COLOURS[0]}']", self.chart("--focus", "west", text=text, chart="bar", series=(), target="matplotlib"))

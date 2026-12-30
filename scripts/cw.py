@@ -3168,7 +3168,10 @@ def _days(v):
 
 def _shares_a_place(rows, enc, field) -> bool:
     """Whether two colours stand in one bar. A bar each, one of them coloured, touches nothing."""
-    at = [e["field"] for e in (enc.get("x"), enc.get("y")) if isinstance(e, dict) and isinstance(e.get("field"), str) and e.get("type") != "quantitative"]
+    axes = [e for e in (enc.get("x"), enc.get("y")) if isinstance(e, dict) and isinstance(e.get("field"), str)]
+    if any(e["field"] == field for e in axes):
+        return False
+    at = [e["field"] for e in axes if e.get("type") != "quantitative"]
     return not at or len({(*(str(r.get(f)) for f in at), str(r.get(field))) for r in rows}) > len({tuple(str(r.get(f)) for f in at) for r in rows})
 
 
