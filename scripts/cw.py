@@ -1309,6 +1309,8 @@ def build_vega_lite(chart, rows, x, y, series, title, data_path):
             vk, v2 = ("x", "x2") if horizontal else ("y", "y2")
             spec["layer"] = [{"mark": "rule", "encoding": {**enc, v2: {"datum": 0}}},
                              {"mark": {"type": "point", "filled": True, "size": 80}, "encoding": enc}]
+    if chart == "scatter" and series and "sort" in spec["encoding"]["x"] and not a_flag("dataByUrl"):
+        spec["encoding"]["x"]["sort"] = list(dict.fromkeys(r[x] for r in rows))  # the points change places below, April stays before January
     if _FOCUS:
         names = {r[series or x]: v for r, v in sorted(zip(rows, texts), key=lambda p: p[1] in _FOCUS)}  # 1 and 1.0 are one number: the named one counts
         _vl_focus(spec, rows, x, series, chart, dict(sorted(names.items(), key=lambda p: _FOCUS_NAMES.index(p[1]))))
@@ -1490,6 +1492,8 @@ def build_plotly(chart, rows, x, y, series, title):
             tint = dict(zip(groups, _PLOTLY_COLOURS * (len(groups) // len(_PLOTLY_COLOURS) + 1)))
             traces = [{"type": kind, "name": name or "(blank)", "x": [p[0] for p in part], "y": [p[1] for p in part], "mode": "markers", "legendgroup": name or "(blank)", "showlegend": first,
                        "marker": {"color": tint[name]}} for name, first, part in _in_turns(groups)]
+            if text:
+                layout["xaxis"].update(categoryorder="array", categoryarray=list(dict.fromkeys(r[x] for r in rows)))  # Plotly takes them as the traces come
         if kind == "box" and series:
             layout["boxmode"] = "group"
         if chart == "stacked-bar":
@@ -2449,6 +2453,11 @@ def cmd_build(a):
             return 1
     t = a.target
     rows = _empty_periods(a.chart, t, _in_time(a.chart, rows, a.x, a.y), a.x, a.y, a.series)
+    if a.chart == "scatter":  # one "NA" among the numbers made a category of every number
+        placed = [r for r in rows if not _no_value(r[a.x])]
+        if 0 < len(placed) < len(rows) and (all(_num(r[a.x]) is not None for r in placed) or all(_is_date(r[a.x]) for r in placed)):
+            _note(f"{len(rows) - len(placed)} of {len(rows)} rows have no value in '{a.x}' and no place in a scatter plot: left out")
+            rows = placed
     _FOCUS, _FOCUS_NAMES = [], list(dict.fromkeys(r[a.series or a.x] for r in rows))
     if a.focus is not None:
         if a.chart not in _FOCUS_CHARTS or (a.chart in ("line", "multi-line", "step", "scatter", "grouped-bar", "stacked-bar") and not a.series):
@@ -2461,6 +2470,8 @@ def cmd_build(a):
                 if all(_num(r[a.y]) is None for r in rows if r[a.series or a.x] == name):
                     _note(f"--focus {name}: no number in '{a.y}', so nothing of it is drawn")
     if a.chart == "scatter":
+        if t in ("echarts", "chartjs", "quickchart", "matplotlib", "pptx", "xlsx", "gsheets") and rows and all(_num(r[a.x]) is None for r in rows):
+            _note(f"no number in '{a.x}', so this chart is empty: {t} gets a scatter plot with two axes of numbers here. vega-lite, plotly and observable-plot draw dates and names too")
         _buried(_series_split(rows, a.x, a.y, a.series), t in ("chartjs", "quickchart", "pptx", "xlsx", "gsheets") and not _FOCUS)
     if a.chart == "table":
         text = build_table(t, rows, a.x, ys, a.series, a.title, a.decimals)

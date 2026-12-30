@@ -1612,6 +1612,37 @@ class MixedScatterTests(unittest.TestCase):
         self.assertNotIn("places", self.chart("vega-lite", rows=[(i % 2, i % 4, "a") for i in range(99)])[1])  # too few to matter
         self.assertNotIn("places", self.chart("vega-lite", rows=[(i % 7, i % 3, "a") for i in range(100)])[1])  # 21 places
 
+    def test_days_keep_their_order(self):
+        """The points change places, and with them went the order of the axis: Mon, Wed, Tue."""
+        days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+        rows = [(d, i, s) for s in ("ann", "bob") for i, d in enumerate(days * 4)]
+        for more in (("--series", "s"), ("--series", "s", "--focus", "ann")):
+            self.assertEqual(json.loads(self.chart("vega-lite", *more, rows=rows)[0])["encoding"]["x"]["sort"], days)
+        axis = json.loads(self.chart("plotly", rows=rows)[0])["layout"]["xaxis"]
+        self.assertEqual((axis["type"], axis["categoryorder"], axis["categoryarray"]), ("category", "array", days))
+        self.assertNotIn("categoryarray", json.loads(self.chart("plotly")[0])["layout"]["xaxis"])
+
+    def test_a_row_without_x(self):
+        """One "NA" made a category of every number."""
+        rows = [("NA", 5, "ann"), ("", 6, "bob"), *self.ROWS[:20], *self.ROWS[-20:]]
+        out, err = self.chart("vega-lite", rows=rows)
+        self.assertEqual(json.loads(out)["encoding"]["x"]["type"], "quantitative")
+        self.assertIn("2 of 42 rows have no value in 'x'", err)
+        for target in ("plotly", "echarts", "observable-plot", "matplotlib", "chartjs"):
+            self.assertNotIn("NA", self.chart(target, rows=rows)[0], target)
+        out, _ = self.chart("vega-lite", rows=[("", 1, "ann"), ("2020-01-01", 2, "ann"), ("2020-02-01", 3, "bob")])
+        self.assertEqual(json.loads(out)["encoding"]["x"]["type"], "temporal")
+        names = [("NA", 1, "ann"), ("Kenya", 2, "bob"), ("Chad", 3, "ann")]  # among names it may be Namibia
+        out, err = self.chart("vega-lite", rows=names)
+        self.assertEqual((len(json.loads(out)["data"]["values"]), err), (3, ""))
+
+    def test_a_note_for_an_empty_chart(self):
+        rows = [("Kenya", 2, "bob"), ("Chad", 3, "ann")]
+        for target in ("echarts", "matplotlib", "chartjs", "xlsx"):
+            self.assertIn("this chart is empty", self.chart(target, rows=rows)[1], target)
+        for target in ("vega-lite", "plotly", "observable-plot"):
+            self.assertEqual(self.chart(target, rows=rows)[1], "")
+
     def test_a_series_without_a_name(self):
         traces = json.loads(self.chart("plotly", rows=[(a, b, "" if s == "ann" else s) for a, b, s in self.ROWS])[0])["data"]
         self.assertEqual({(t["name"], t["legendgroup"]) for t in traces}, {("(blank)", "(blank)"), ("bob", "bob")})  # without a group the parts would answer a click one by one
