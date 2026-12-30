@@ -1147,7 +1147,7 @@ class RightNumbersTests(unittest.TestCase):
         beside.write_text("mine", encoding="utf-8")
         for source in (own, notes):
             was = source.read_text(encoding="utf-8")
-            rc, _, seen = self._render(source)
+            rc, _, seen = self._render(source, out=f"{source.suffix[1:]}.png")  # two pictures: the clock may stand still between two writes of one
             self.assertEqual((rc, seen), (0, ["graph LR; a --> b\n"]))
             self.assertEqual(source.read_text(encoding="utf-8"), was)
         self.assertEqual(beside.read_text(encoding="utf-8"), "mine")
@@ -1489,6 +1489,25 @@ class MissingPeriodTests(unittest.TestCase):
         self.assertEqual([d[5] for d in data].count(None), 1)
         spec = self.chart(text, "--series", "s", chart="multi-line", target="vega-lite")
         self.assertIn({"x": "2003", "v": None, "s": "b"}, json.loads(spec[spec.index("{\n"):])["data"]["values"])
+
+    def test_the_empty_rows_stand_in_order(self):
+        text = "x,v,s\n" + "".join(f"{y},{y - 1990},{s}\n" for y in range(2000, 2012) for s in "abc" if not (s == "b" and 2003 <= y <= 2005 or y in (2008, 2009)))
+        for more, years in (((), range(2000, 2012)), (("--flag", "keepOrder"), range(2011, 1999, -1))):
+            body = text if not more else "x,v,s\n" + "\n".join(sorted(text.split("\n")[1:-1], key=lambda t: (-int(t[:4]), t))) + "\n"
+            labels, data, _ = self.drawn(body, "--series", "s", *more, chart="multi-line")
+            self.assertEqual(labels, [str(y) for y in years])
+            self.assertEqual([[y for y, v in zip(labels, d) if v is None] for d in data],
+                             [[str(y) for y in years if y in (2008, 2009) or name == "b" and 2003 <= y <= 2005] for name in "abc"])
+
+    def test_where_no_row_is_added(self):
+        gap = self.rows(2020, 2021, 2022, 2024, 2025)
+        self.assertNotIn("without a row", self.chart(gap, "--flag", "joinGaps"))
+        out = self.chart(gap, "--flag", "dataByUrl", target="vega-lite")  # the chart reads the file itself
+        self.assertIn("joins 2022 and 2024", out)
+        out = self.chart(gap, "--series", "x", chart="stacked-area", target="vega-lite")
+        self.assertIn("joins 2022 and 2024", out)
+        self.assertNotIn('"2023"', out)
+        self.assertEqual(len(self.drawn(self.rows("2021-01-30", "2021-03-30", "2021-04-30", "2021-05-30", "2021-06-30"))[0]), 5)  # no 30th of February
 
     def test_a_hole_in_only_some_series(self):
         text = "x,v,s\n" + "".join(f"{y},1,{s}\n" for s in "ab" for y in range(2000, 2008) if s == "a" or y != 2003)
