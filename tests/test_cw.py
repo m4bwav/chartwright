@@ -1350,9 +1350,7 @@ class DirectoryTests(unittest.TestCase):
 class RoundedValueTests(unittest.TestCase):
     """Every bar of a histogram holds the same number of possible values."""
 
-    def bars(self, vals):
-        edges, width, ticks = cw._bars(vals)
-        return edges, width, ticks
+    bars = bars_or_none = staticmethod(lambda vals: cw._bars(vals))
 
     def test_the_width_is_a_multiple_of_the_step(self):
         import random
@@ -1369,6 +1367,14 @@ class RoundedValueTests(unittest.TestCase):
     def test_few_values_stand_in_the_middle_of_their_bars(self):
         self.assertEqual(self.bars([0, 1, 1, 2, 4] * 20), ([-0.5, 0.5, 1.5, 2.5, 3.5, 4.5], 1.0, [0.0, 1.0, 2.0, 3.0, 4.0]))
         self.assertEqual(self.bars([0, 2, 5] * 30)[1], 1.0)  # the smallest distance is 2, the step is 1
+
+    def test_how_many_bars(self):
+        self.assertIsNone(self.bars_or_none(range(5002)))  # 5001 steps: fine enough for the library
+        self.assertIsNotNone(self.bars_or_none(range(5001)))
+        self.assertLess(len(self.bars([0, 1, 2] * 1000 + [3000])[0]), 92)  # a long tail
+        self.assertLessEqual(self.bars(list(range(40, 60)) * 100 + [0, 99])[1], 2)  # Sturges alone would take 10
+        edges, width, ticks = self.bars(list(range(31)) * 400)
+        self.assertEqual((len(edges), width, ticks), (32, 1.0, [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0]))
 
     def test_the_last_value_on_an_edge(self):
         edges = self.bars([v for v in range(101) for _ in range(3)])[0]
