@@ -1418,7 +1418,7 @@ class RoundedValueTests(unittest.TestCase):
 
     def test_vega_keeps_the_last_two_bars_apart(self):
         # Vega moves every value past the last bar's start to that start, and (38.05 - 35.35) / 0.1 is a little less than 27
-        for vals in ([round(35.4 + i * 0.1, 1) for i in range(28)] * 3, [round(380.9 + i * 0.1, 1) for i in range(23)] * 9, [round(35.4 + i * 0.1, 1) for i in range(28) if math.floor((round(35.4 + i * 0.1, 1) - 35.35) / 0.1 + 1e-14) == i]):
+        for vals in ([round(35.4 + i * 0.1, 1) for i in range(28)] * 3, [round(380.9 + i * 0.1, 1) for i in range(23)] * 9, [(210 + i) / 100 for i in range(15)]):
             b = json.loads(cw.build_vega_lite("histogram", [{"v": str(v)} for v in vals], "v", "v", None, "t", "v.csv"))["encoding"]["x"]["bin"]
             (lo, hi), width = b["extent"], b["step"]
             used = {math.floor((min(v, hi - width) - lo) / width + 1e-14) for v in vals}
