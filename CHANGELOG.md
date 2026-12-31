@@ -2,6 +2,12 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.15.0 (2026-12-31)
+
+- `cw.py build` no longer adds up rates. A bar per state from a table of counties drew the sum of the county birth rates (588 too high in the median state) with only a note that rows had been summed. It now stops, says why, and names the ways on. Parts of one whole, which do add up to 1 or 100, still pass, and so does `--agg sum`.
+- `--weight COLUMN` combines such rows into the rate of the whole. Checked against the Census figures for 51 states: birth, death and migration rates built from 3,144 counties and weighted by population are off by 0.02 or less in the median state. The plain average of the counties was off by 0.6 to 2.1 and had 5 to 8 of the top ten states right.
+- A note when a stock such as population or a balance is added up over the years of the file, and when ages, prices, scores or speeds are.
+
 ## 1.14.0 (2026-12-30)
 
 - Scatter plots with a series no longer depend on the order of the file. Every target drew one series over the other, so the last one hid the rest. `cw.py build` now mixes the points of all series, the same way on every run, for Vega-Lite, Word, Plotly, ECharts, Observable Plot and matplotlib; the legend keeps one entry per series. For Chart.js, QuickChart, Excel, PowerPoint and Google Sheets, which draw series by series, a note says how much of a series lies under another.

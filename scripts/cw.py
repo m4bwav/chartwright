@@ -827,6 +827,73 @@ def _note(msg):
     print(f"note: {msg}", file=sys.stderr)
 
 
+_LEVEL = {"age", "price", "prices", "rating", "ratings", "score", "scores", "speed", "temp", "temperature"}  # one row's level: the sum is seldom meant
+_PER_HEAD = re.compile(r"\bper (\d|capita|person|head|resident|inhabitant|household|hundred|thousand|million|sq|square|acre|mile|km)", re.I)  # not "per week", which two homes add up to, nor "per the audit"
+_STOCK = {"balance", "balances", "employees", "enrollment", "enrolment", "headcount", "inventory", "members", "population", "stock", "subscribers"}  # there again next month
+
+
+def _is_rate(name, values=()) -> bool:
+    return bool(_name_tokens(name) & (_RATE - {"per"})) or bool(_PER_HEAD.search(re.sub(r"[_\W]+", " ", str(name)))) or any(str(v).strip().endswith("%") for v in values)
+
+
+def _one_whole(rows, x, y, series) -> bool:
+    """Whether the rates are the parts of one whole (100% or 1), of the file or of each category or series: those do add up."""
+    for key in (None, series, x):
+        sums = {}
+        for r in rows:
+            sums.setdefault(r[key] if key else "", []).append(_num(r[y]) or 0)
+        if any(all(min(v) >= 0 and abs(sum(v) - whole) <= 0.015 * whole for v in sums.values()) for whole in (1, 100)):
+            return True
+    return False
+
+
+# harvestwright: book learning-tableau-2022-5th-edition (Milligan, ch. 4 and 5) - 2026-12-31: a quotient per row, added up over the rows, is no quotient
+def _check_sum(rows, x, y, series, cols):
+    """Rows of one category are added up unless --agg says otherwise. A rate does not add up, and a stock counted every month is the same stock."""
+    groups = {}
+    for r in rows:
+        groups.setdefault((r[x], r[series] if series else ""), []).append(r)
+    most = max(groups.values(), key=len, default=[])
+    if len(most) < 2:
+        return
+    said, where = _name_tokens(y), f"{len(rows)} rows make {len(groups)} values"
+    if _is_rate(y, (r[y] for r in most)) and not _one_whole(rows, x, y, series):
+        raise ValueError(f"{where}, and '{y}' is a rate, which does not add up. --weight <column it is a rate of: population, orders> gives the rate of the whole, --agg mean counts every row "
+                         "alike, --series or a filter keeps the rows apart; --agg sum if these do add up")
+    if said & _STOCK:
+        when = next((c for c in cols if c not in (x, series, y) and len({r[c] for r in most}) > 1 and all(_is_time(r[c]) for r in most)), None)
+        if when:
+            _note(f"'{y}' is added up over the values of '{when}', and most of it is there each time: chart one {when}, or --agg mean")
+    elif (said & _LEVEL or "per" in said and not said & {"second", "minute", "hour", "day", "week", "month", "quarter", "year"}) and not re.search(r"\d", y):
+        _note(f"{where} by adding up '{y}': is a sum meant? --agg mean gives the average")
+
+
+def _weighted(rows, x, ys, series, weight, units=False):
+    """One row per category and series with the average of each measure weighted by a column: the rate of the whole, when WEIGHT is what it is a rate of."""
+    groups, left = {}, 0
+    for r in rows:
+        w = _num(r[weight])
+        if w is not None and w < 0:
+            raise ValueError(f"--weight {weight}: {r[weight]} is negative")
+        groups.setdefault((r[x], r[series] if series else ""), []).append((r, w))
+    out = []
+    for group in groups.values():
+        row = dict(group[0][0])
+        for y in ys:
+            cells = [(c, w) for c, w in ((_cell(r[y]), w) for r, w in group)]
+            left += sum(c is None or w is None for c, w in cells)
+            full = [(c, w) for c, w in cells if c and w]
+            unit = {(c["unit"], c["cur"]) for c, _ in full}
+            if len(unit) > 1:
+                raise ValueError(f"--weight: '{y}' holds more than one unit")
+            digits = max((c["dec"] for c, _ in full), default=0) + (1 if units else 4)
+            mean = f"{math.fsum(c['v'] * w for c, w in full) / math.fsum(w for _, w in full):.{digits}f}" if full else ""
+            row[y] = f"{full[0][0]['cur']}{mean}{full[0][0]['unit']}" if full and units else mean
+        out.append(row)
+    _note(f"{len(rows)} rows make {len(out)} values, each the average weighted by '{weight}'" + (f"; {left} cells without a value or a weight are left out" if left else ""))
+    return out
+
+
 def _bars(vals):
     """The bars of a histogram of rounded values as (edges, width, ticks), or None for values so fine that any width will do. Bars that do not hold
     the same number of possible values draw teeth and gaps the data do not have: whole years of age in bars of 3.3 years count 3 of them, then 4.
@@ -2234,7 +2301,7 @@ def _table_grid(rows, x, ys, series, decimals):
         if nums[0]["unit"] == "%" or _name_tokens(name) & _RATE:
             rates |= set(group)
             if _AGG == "sum" and any(len(raw.get((k, h), [])) > 1 for k in keys for h in group):
-                raise ValueError(f"several rows share one cell and '{name}' is a rate, which does not add up: --agg mean, or spread the rows with --series")
+                raise ValueError(f"several rows share one cell and '{name}' is a rate, which does not add up: --weight <column it is a rate of>, --agg mean, or spread the rows with --series")
         most = max(c["dec"] for c in nums) + averaged  # a mean carries one decimal more than its data
         low = min((abs(c["v"]) for c in nums if c["v"]), default=1)
         d = most if most <= 3 else min(most, max(3, 2 - math.floor(math.log10(low))))  # long tails: the smallest keeps 3 digits
@@ -2447,11 +2514,17 @@ def cmd_build(a):
     _FLAGS.update(a.flag or [])
     cols, rows = read_csv(a.data)
     ys = list(dict.fromkeys(c.strip() for c in a.y.split(",") if c.strip())) if a.chart == "table" and a.y not in cols else [a.y]
-    for c in (a.x, *ys, a.series, a.y2):
+    for c in (a.x, *ys, a.series, a.y2, a.weight):
         if c and c not in cols:
             print(f"column '{c}' not in {cols}")
             return 1
     t = a.target
+    if a.weight:
+        if a.agg or a.chart in _EACH_ROW or a_flag("dataByUrl"):
+            raise ValueError("--weight combines the rows of one category: it does not go with --agg, with a chart that draws every row, or with --flag dataByUrl")
+        rows = _weighted(rows, a.x, [*ys, *([a.y2] if a.y2 else [])], a.series, a.weight, a.chart == "table")
+    elif not a.agg and a.chart in _ONE_VALUE:
+        _check_sum(rows, a.x, a.y, a.series, cols)
     rows = _empty_periods(a.chart, t, _in_time(a.chart, rows, a.x, a.y), a.x, a.y, a.series)
     if a.chart == "scatter":  # one "NA" among the numbers made a category of every number
         placed = [r for r in rows if not _no_value(r[a.x])]
@@ -3486,6 +3559,7 @@ def _parser():
     p.add_argument("--partial-from", help="vega-lite line/multi-line/step: x value where an incomplete period starts (dashed, labelled 'partial')")
     p.add_argument("--log-y", action="store_true", help="vega-lite line/multi-line/step/scatter: log y axis, titled as such")
     p.add_argument("--agg", choices=["sum", "mean", "none"], help="how rows with the same category and series combine (default sum; charts that draw every row, such as scatter and boxplot: none)")
+    p.add_argument("--weight", help="combine such rows into the average weighted by this column: the rate of the whole, when it is what the rate is of (population, orders)")
     p.set_defaults(fn=cmd_build, usage=p.error)
     p = sp.add_parser("render", help="draw a built spec, or run a built script")
     p.add_argument("--target", required=True, help="the target it was built for"); p.add_argument("--in", dest="infile", required=True, help="the spec or script")

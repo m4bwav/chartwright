@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261231-1 · 2026-12-31 · Rates are not added up; --weight (1.15.0)
+- because: R-20261231-1
+- files: scripts/cw.py (_check_sum, _weighted, _is_rate, _one_whole, cmd_build), tests/test_cw.py (RatesDoNotAddUp), kb/rules/selection.md (section 4), references/build-and-verify.md
+- `build` combined the rows of a category by a sum, for a rate too; only the table refused. Now every chart with one value per category refuses, and `--weight` gives the rate of the whole. A stock added up over time and a level (age, price, score, speed) get a note, since those sums are sometimes meant.
+
 ### C-20261230-6 · 2026-12-30 · Scatter plots mix their series (1.14.0)
 - because: R-20261230-4
 - files: scripts/cw.py (_mixed, _in_turns, _buried, build_vega_lite, build_plotly, build_echarts, build_observable_plot, build_matplotlib), tests/test_cw.py (MixedScatterTests), kb/charts/scatter.md, references/build-and-verify.md

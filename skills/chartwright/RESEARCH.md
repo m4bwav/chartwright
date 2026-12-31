@@ -52,6 +52,15 @@ Best sources: mermaid.js.org and the mermaid GitHub releases; vega.github.io and
 
 ## Findings log
 
+### R-20261231-1 · 2026-12-31 · A rate per row, added up over the rows, is no rate
+- Summary: Joshua N. Milligan, *Learning Tableau 2022, Fifth Edition* (Packt), ch. 4: a discount share worked out row by row and then added up gives a wrong figure; add up both parts first, then divide. Ch. 5: of a balance written down at many dates only the latest counts for a member. Ryan Sleeper, *Tableau Desktop Pocket Reference* (O'Reilly, 2021), asks of a number whether adding it up would ever make sense. The tools leave it to the reader, and so did ours: `build` summed by default.
+- Own check with a known answer: rates of 3,144 counties combined to 51 states, held against the Census Bureau's own state rates. Births per 1,000 (typical 10.6): the sum was off by 588 in the median state, the plain average by 0.59, weighted by population by 0.001. Deaths: 668, 2.06, 0.004. Net migration: 177, 1.96, 0.021. Of the ten highest states the plain average had 5, 8 and 7 right, the weighted one all ten each time.
+- How often it stops, unseen: on 368 public tables with 4,388 pairs of a category and a number it stopped for 76 columns. Read by eye, a sum would have been right for 3 (average members of a plan, average daily use of a building). The rules were set on two other draws (215 tables): there "per week" and "per audit" were the false ones, and those now pass or get a note.
+- Not tested: whether an agent that is stopped takes `--weight` rather than `--agg mean`.
+- Sources: https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv (read 2026-12-31)
+- Magnitude: moderate
+- Applied: C-20261231-1
+
 ### R-20261230-4 · 2026-12-30 · Which series a scatter plot shows is the order of the file
 <!-- harvestwright: book chart-bremer-2025 tier - 2026-12-30 -->
 - Summary: Bremer, CHART (2025), mini chapter IV (p. 172-173): where shapes overlap, no colour should win because it was drawn last; she multiplies the colours. Tested on 79 public tables with two number columns and a category of 2 to 8 names. Turning the order of the series round changed the share of a series' points that show their own colour by 25 points of 100 or more in 63 of them. Median of that share for the worst series: 0.40 as we drew it, 0.48 with the rarest series on top, 0.59 in mixed order, 0.37 with multiplied colours; over all points 0.67, 0.66, 0.78 and 0.75. So the aim of the book holds and its remedy does not, on scatter plots.

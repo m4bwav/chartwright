@@ -1868,5 +1868,68 @@ class VegaNameTests(unittest.TestCase):
         self.assertEqual(spec["encoding"]["y"]["sort"], ["r", "p", "q"])  # Vega-Lite loses "-x" with an escaped name
 
 
+class RatesDoNotAddUp(unittest.TestCase):
+    """Rows of one category are added up; for a rate that is wrong, and the average of averages is too."""
+    DATA = "region,county,birth_rate,pop,share\nN,a,10,1000,30\nN,b,50,10,20\nS,c,20,500,10\nS,d,30,500,40\n"
+
+    def build(self, text, *more, y="birth_rate", x="region", chart="bar", target="vega-lite"):
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "d.csv"; p.write_text(text, encoding="utf-8")
+            with redirect_stderr(err):
+                rc, out = run("build", "--chart", chart, "--target", target, "--data", str(p), "--x", x, "--y", y, *more)
+        return rc, out, err.getvalue()
+
+    def values(self, *a, **k):
+        y = k.get("y", "birth_rate")
+        return {r["region"]: float(r[y]) if r[y] not in ("", None) else None for r in json.loads(self.build(*a, **k)[1])["data"]["values"]}
+
+    def test_a_rate_is_not_added_up_unasked(self):
+        for target in ("vega-lite", "terminal", "mermaid", "echarts"):
+            rc, out, err = self.build(self.DATA, target=target)
+            self.assertEqual(rc, 1); self.assertIn("4 rows make 2 values", out); self.assertIn("--weight", out)
+        self.assertEqual(self.build("region,part,rate\nN,a,10%\nN,b,20%\n", y="rate")[0], 1)
+        self.assertEqual(self.build("region,part,won\nN,a,10%\nN,b,20%\n", y="won")[0], 1)
+
+    def test_what_may_be_added_up(self):
+        self.assertEqual(self.values(self.DATA, "--agg", "sum"), {"N": 60, "S": 50})
+        self.assertEqual(self.values(self.DATA, y="share"), {"N": 50, "S": 50})                      # parts of 100
+        self.assertEqual(self.build(self.DATA, y="share", x="county")[0], 0)
+        self.assertEqual(self.build("region,home,showers_per_week\nN,a,3\nN,b,4\n", y="showers_per_week")[0], 0)
+        for name in ("deaths per 100,000", "gdp_per_capita", "homes per sq km"):
+            self.assertEqual(self.build(f'region,part,"{name}"\nN,a,3\nN,b,4\n', y=name)[0], 1, name)
+        rc, _, err = self.build("region,part,fee (per unit)\nN,a,3\nN,b,4\n", y="fee (per unit)"); self.assertEqual(rc, 0); self.assertIn("is a sum meant", err)
+        self.assertEqual(self.build(self.DATA, "--series", "county")[0], 0)                          # nothing to combine
+        self.assertEqual(self.build("region,share\nN,60\nN,40\nS,30\nS,40\n", y="share")[0], 1)
+        self.assertEqual(self.build("region,share\nN,-60\nN,160\n", y="share")[0], 1)
+        self.assertEqual(self.build(self.DATA, chart="strip")[0], 0)
+
+    def test_weight(self):
+        rc, out, err = self.build(self.DATA, "--weight", "pop"); self.assertIn("each the average weighted by 'pop'", err)
+        got = self.values(self.DATA, "--weight", "pop"); self.assertAlmostEqual(got["N"], 10500 / 1010, 3); self.assertEqual(got["S"], 25)
+        rc, out, err = self.build("region,birth_rate,pop\nN,10,1\nN,,5\nN,30,\nS,7,0\nM,8,2\n", "--weight", "pop")
+        self.assertEqual({r["region"]: r["birth_rate"] for r in json.loads(out)["data"]["values"]}, {"N": 10, "S": None, "M": 8}); self.assertIn("2 cells without a value or a weight", err)
+
+    def test_weight_in_a_table_keeps_the_unit(self):
+        rc, out, _ = self.build("region,rate,price,pop\nN,10%,$1.50,1\nN,20%,$2.50,3\nS,5%,$4.00,1\n", "--weight", "pop", y="rate,price", chart="table", target="markdown")
+        self.assertIn("| N | 17.5% | $2.250 |", out); self.assertIn("| S | 5.0% | $4.000 |", out)
+
+    def test_weight_refusals(self):
+        for more in (("--agg", "mean"), ("--flag", "dataByUrl")):
+            self.assertIn("does not go with", self.build(self.DATA, "--weight", "pop", *more)[1])
+        self.assertIn("does not go with", self.build(self.DATA, "--weight", "pop", chart="scatter", x="pop")[1])
+        self.assertIn("negative", self.build(self.DATA.replace(",500,10", ",-5,10"), "--weight", "pop")[1])
+        self.assertIn("more than one unit", self.build("region,rate,pop\nN,10%,1\nN,20,3\n", "--weight", "pop", y="rate")[1])
+        self.assertIn("'nope' not in", self.build(self.DATA, "--weight", "nope")[1])
+
+    def test_a_stock_and_a_level_get_a_note(self):
+        stock = "region,year,population\nN,2020,10\nN,2021,11\nS,2020,9\nS,2021,9\n"
+        rc, out, err = self.build(stock, y="population"); self.assertEqual(rc, 0); self.assertIn("added up over the values of 'year'", err)
+        self.assertNotIn("added up over", self.build(stock, "--series", "year", y="population", chart="grouped-bar")[2])
+        self.assertNotIn("added up over", self.build(stock.replace("2021", "2020"), y="population")[2])
+        self.assertIn("is a sum meant", self.build("region,age\nN,10\nN,30\n", y="age")[2])
+        self.assertNotIn("is a sum meant", self.build("region,cases age under 5\nN,10\nN,30\n", y="cases age under 5")[2])
+
+
 if __name__ == "__main__":
     unittest.main()
