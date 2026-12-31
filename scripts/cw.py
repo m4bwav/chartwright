@@ -833,7 +833,7 @@ _STOCK = {"balance", "balances", "employees", "enrollment", "enrolment", "headco
 
 
 def _is_rate(name, values=()) -> bool:
-    return bool(_name_tokens(name) & (_RATE - {"per"})) or bool(_PER_HEAD.search(re.sub(r"[_\W]+", " ", str(name)))) or any(str(v).strip().endswith("%") for v in values)
+    return bool(_name_tokens(name) & (_RATE - {"per"} | {"%", "percentile"})) or bool(_PER_HEAD.search(re.sub(r"[_\W]+", " ", str(name)))) or any(str(v).strip().endswith("%") for v in values)
 
 
 def _one_whole(rows, x, y, series) -> bool:
@@ -872,13 +872,14 @@ def _weighted(rows, x, ys, series, weight, units=False):
     """One row per category and series with the average of each measure weighted by a column: the rate of the whole, when WEIGHT is what it is a rate of."""
     groups, left = {}, 0
     for r in rows:
-        w = _num(r[weight])
+        w = (_cell(r[weight]) or {}).get("v")  # reads $5, 12% and 1,000 as the measures are read
         if w is not None and w < 0:
             raise ValueError(f"--weight {weight}: {r[weight]} is negative")
         groups.setdefault((r[x], r[series] if series else ""), []).append((r, w))
     out = []
     for group in groups.values():
-        row = dict(group[0][0])
+        row = {c: group[0][0][c] for c in (x, series) if c}  # the other columns held the first row only
+        top = max((w for _, w in group if w), default=1)  # the weights as parts of the largest: huge ones do not overflow
         for y in ys:
             cells = [(c, w) for c, w in ((_cell(r[y]), w) for r, w in group)]
             left += sum(c is None or w is None for c, w in cells)
@@ -887,9 +888,12 @@ def _weighted(rows, x, ys, series, weight, units=False):
             if len(unit) > 1:
                 raise ValueError(f"--weight: '{y}' holds more than one unit")
             digits = max((c["dec"] for c, _ in full), default=0) + (1 if units else 4)
-            mean = f"{math.fsum(c['v'] * w for c, w in full) / math.fsum(w for _, w in full):.{digits}f}" if full else ""
+            full_weight = math.fsum(w / top for _, w in full)
+            mean = f"{math.fsum(c['v'] * (w / top / full_weight) for c, w in full):.{digits}f}" if full else ""
             row[y] = f"{full[0][0]['cur']}{mean}{full[0][0]['unit']}" if full and units else mean
         out.append(row)
+    if out and not any(row[y] for row in out for y in ys):
+        raise ValueError(f"--weight {weight}: no row has both a number above 0 there and a value to average")
     _note(f"{len(rows)} rows make {len(out)} values, each the average weighted by '{weight}'" + (f"; {left} cells without a value or a weight are left out" if left else ""))
     return out
 

@@ -1914,6 +1914,21 @@ class RatesDoNotAddUp(unittest.TestCase):
         rc, out, err = self.build("region,birth_rate,pop\nN,10,1\nN,,5\nN,30,\nS,7,0\nM,8,2\n", "--weight", "pop")
         self.assertEqual({r["region"]: r["birth_rate"] for r in json.loads(out)["data"]["values"]}, {"N": 10, "S": None, "M": 8}); self.assertIn("2 cells without a value or a weight", err)
 
+    def test_weight_reads_money_and_percent_and_huge_numbers(self):
+        for w in (("$5", "$15"), ("10%", "30%"), ("1,000", "3,000"), ("5e307", "1.5e308")):
+            got = self.values(f'region,birth_rate,pop\nN,1,"{w[0]}"\nN,3,"{w[1]}"\n', "--weight", "pop"); self.assertAlmostEqual(got["N"], 2.5, 3)
+
+    def test_weight_without_one_usable_number_is_no_empty_chart(self):
+        for w in ("x", "0", ""):
+            self.assertIn("no row has both", self.build(f"region,birth_rate,pop\nN,1,{w}\nN,3,{w}\n", "--weight", "pop")[1])
+
+    def test_weight_leaves_out_columns_it_did_not_combine(self):
+        rows = json.loads(self.build(self.DATA, "--weight", "pop")[1])["data"]["values"]; self.assertEqual({c for r in rows for c in r}, {"region", "birth_rate"})
+
+    def test_percent_sign_in_the_name_is_a_rate(self):
+        for name in ("Unemployed (%)", "75th percentile"):
+            self.assertIn("is a rate", self.build(f"region,{name},pop\nN,10,1\nN,20,2\nS,5,1\n", y=name)[1])
+
     def test_weight_takes_the_second_measure_along(self):
         text = "region,rate,goal,pop\nN,10,20,1\nN,30,60,3\n"
         rows = json.loads(self.build(text, "--weight", "pop", "--y2", "goal", y="rate", chart="bullet")[1])["data"]["values"]
