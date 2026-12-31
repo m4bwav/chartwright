@@ -1895,6 +1895,10 @@ class RatesDoNotAddUp(unittest.TestCase):
         self.assertEqual(self.values(self.DATA, "--agg", "sum"), {"N": 60, "S": 50})
         self.assertEqual(self.values(self.DATA, y="share"), {"N": 50, "S": 50})                      # parts of 100
         self.assertEqual(self.build(self.DATA, y="share", x="county")[0], 0)
+        each = "region,share\nN,0.6\nN,0.4\nS,0.3\nS,0.7\n"; self.assertEqual(self.values(each, y="share"), {"N": 1, "S": 1})
+        years = "region,year,part,share\n" + "".join(f"{r},{t},{k},25\n" for t in (2020, 2021, 2022) for r in "NS" for k in "ab")
+        self.assertEqual(self.build(years, "--series", "year", y="share", chart="grouped-bar")[0], 0)  # each year is one whole
+        self.assertEqual(self.build(years, y="share")[0], 1)
         self.assertEqual(self.build("region,home,showers_per_week\nN,a,3\nN,b,4\n", y="showers_per_week")[0], 0)
         for name in ("deaths per 100,000", "gdp_per_capita", "homes per sq km"):
             self.assertEqual(self.build(f'region,part,"{name}"\nN,a,3\nN,b,4\n', y=name)[0], 1, name)
@@ -1909,6 +1913,11 @@ class RatesDoNotAddUp(unittest.TestCase):
         got = self.values(self.DATA, "--weight", "pop"); self.assertAlmostEqual(got["N"], 10500 / 1010, 3); self.assertEqual(got["S"], 25)
         rc, out, err = self.build("region,birth_rate,pop\nN,10,1\nN,,5\nN,30,\nS,7,0\nM,8,2\n", "--weight", "pop")
         self.assertEqual({r["region"]: r["birth_rate"] for r in json.loads(out)["data"]["values"]}, {"N": 10, "S": None, "M": 8}); self.assertIn("2 cells without a value or a weight", err)
+
+    def test_weight_takes_the_second_measure_along(self):
+        text = "region,rate,goal,pop\nN,10,20,1\nN,30,60,3\n"
+        rows = json.loads(self.build(text, "--weight", "pop", "--y2", "goal", y="rate", chart="bullet")[1])["data"]["values"]
+        self.assertEqual([(float(r["rate"]), float(r["goal"])) for r in rows], [(25, 50)])
 
     def test_weight_in_a_table_keeps_the_unit(self):
         rc, out, _ = self.build("region,rate,price,pop\nN,10%,$1.50,1\nN,20%,$2.50,3\nS,5%,$4.00,1\n", "--weight", "pop", y="rate,price", chart="table", target="markdown")
