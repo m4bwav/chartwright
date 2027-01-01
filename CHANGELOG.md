@@ -2,6 +2,10 @@
 
 Semantic versions of the chartwright plugin. Per-skill and knowledge changes are logged in `skills/*/CHANGELOG.md`.
 
+## 1.15.1 (2027-01-01)
+
+- `cw.py lint` no longer ends in a traceback on JSON of another shape. A list of charts is checked chart by chart. A number, a text, null, an empty list or an object without a chart (a Kubernetes file with a `spec` too) is a `not-a-spec` finding; an object without one had passed as "no findings". A part of a chart with the wrong shape (a list as `encoding`, a number as `data`, text as a layer) is a `malformed` finding that names the place, and the rest is still checked. A file with a byte order mark is read. Tried with every node of 35 specs replaced by 13 odd values: of 28,808 runs 5,746 had ended in a traceback, now none. The findings on the 639 example specs of Vega-Lite and 76 from public repositories are the same as before. `true` and `false` for an axis, a legend or a scale are read as Vega-Lite reads them: the default, and none.
+
 ## 1.15.0 (2026-12-31)
 
 - `cw.py build` no longer adds up rates. A bar per state from a table of counties drew the sum of the county birth rates (588 too high in the median state) with only a note that rows had been summed. It now stops, says why, and names the ways on. Parts of one whole, which do add up to 1 or 100, still pass, and so does `--agg sum`.
