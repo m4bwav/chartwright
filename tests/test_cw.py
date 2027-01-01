@@ -1970,7 +1970,7 @@ class LintOddJson(unittest.TestCase):
             return code, [(f["code"], f["message"]) for f in json.loads(out.getvalue())["findings"]] if code != 2 else out.getvalue()
 
     def test_no_chart_is_a_finding_and_not_clean(self):
-        for doc in (3, "bar", None, True, [], [1, "x"], {}, {"name": "package"}, {"layer": []}):
+        for doc in (3, "bar", None, True, [], [1, "x"], {}, {"name": "package"}, {"layer": []}, {"kind": "Pod", "spec": {"containers": [1]}}, {"spec": {"spec": {}}}):
             with self.subTest(doc=doc):
                 code, found = self.lint(doc)
                 self.assertEqual((code, [c for c, _ in found]), (1, ["not-a-spec"]), found)
@@ -1993,6 +1993,8 @@ class LintOddJson(unittest.TestCase):
                                   (("encoding", "x", "axis"), "none", "encoding.x.axis is the text 'none'"), (("encoding", "x", "scale"), {"range": 5}, "encoding.x.scale.range is the number 5"),
                                   (("encoding", "x", "scale"), {"type": ["log"]}, "encoding.x.scale.type is a list"), (("mark",), {"type": 5}, "mark.type is the number 5"),
                                   (("resolve",), 5, "resolve is the number 5"), (("resolve",), {"scale": 5}, "resolve.scale is the number 5"),
+                                  (("facet",), True, "facet is true"), (("facet",), {"row": "a"}, "facet.row is the text 'a'"), (("facet",), {"field": [1]}, "facet.field is a list of 1"),
+                                  (("config",), {"axis": True}, "config.axis is true"), (("config",), {"axis": {"gridWidth": "2"}}, "config.axis.gridWidth is the text '2'"),
                                   (("spec",), {"mark": "bar", "encoding": 5}, "spec.encoding is the number 5"), (("layer",), ["x"], "layer entry 0 is the text 'x'"), (("layer",), [{"mark": "text", "encoding": {"text": 1}}], "layer[0].encoding.text is the number 1")):
             doc = json.loads(json.dumps(self.GOOD))
             del doc["title"]
@@ -2018,6 +2020,19 @@ class LintOddJson(unittest.TestCase):
         self.assertNotIn("malformed", [c for c, _ in self.lint(doc)[1]])
         nameless = {"vconcat": [dict(self.GOOD, mark={"tooltip": True}), self.GOOD]}
         self.assertNotIn("mixed-media", [c for c, _ in self.lint(nameless, "--dashboard")[1]])
+
+    def test_true_is_the_default_and_false_is_none(self):
+        """Vega-Lite draws axis, legend and scale the same for true as for an empty object, and for false as for null."""
+        for key in ("axis", "legend", "scale"):
+            for value, same in ((True, {}), (False, None)):
+                with self.subTest(key=key, value=value):
+                    seen = []
+                    for v in (value, same):
+                        doc = json.loads(json.dumps(self.GOOD))
+                        doc["encoding"]["y"][key] = v
+                        seen.append(self.lint(doc)[1])
+                    self.assertEqual(*seen)
+                    self.assertNotIn("malformed", [c for c, _ in seen[0]])
 
     def test_many_wrong_parts_are_cut_to_ten(self):
         found = [m for c, m in self.lint({"layer": [1] * 500 + [self.GOOD]})[1] if c == "malformed"]

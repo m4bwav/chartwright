@@ -3515,11 +3515,11 @@ def well_formed(doc: dict) -> tuple[dict, list[dict]]:
             c["field"] = json.dumps(c["field"])
         take(c, "field", str, "the name of a column", at)
         take(c, "type", str, "a word such as quantitative", at)
-        for k in ("axis", "legend"):
-            if c.get(k) is False:  # Vega-Lite takes it for null: none is drawn
-                c[k] = None
+        for k in ("axis", "legend", "scale"):  # Vega-Lite takes false for null (none) and true for {} (the default)
+            if isinstance(c.get(k), bool):
+                c[k] = {} if c[k] else None
             sub(c, k, at)
-        scale = sub(c, "scale", at)
+        scale = c.get("scale") or {}
         take(scale, "domain", (list, str, dict), "a list", f"{at}scale.")
         take(scale, "range", (list, str, dict), "a list", f"{at}scale.")
         take(scale, "type", str, "a word such as log", f"{at}scale.")
@@ -3535,8 +3535,13 @@ def well_formed(doc: dict) -> tuple[dict, list[dict]]:
         if isinstance(rows, list):
             data["values"] = [{k: json.dumps(v) if isinstance(v, (list, dict)) else v for k, v in r.items()} if isinstance(r, dict) else
                               json.dumps(r) if isinstance(r, list) else r for r in rows]
-        sub(s, "config", at)
+        take(sub(sub(s, "config", at), "axis", f"{at}config."), "gridWidth", (int, float), "a number", f"{at}config.axis.")
         sub(sub(s, "resolve", at), "scale", f"{at}resolve.")
+        if sub(s, "facet", at):
+            s["facet"] = channel(s["facet"], f"{at}facet.")
+            for k in ("row", "column"):
+                if sub(s["facet"], k, f"{at}facet."):
+                    s["facet"][k] = channel(s["facet"][k], f"{at}facet.{k}.")
         enc = sub(s, "encoding", at)
         for k in list(enc):
             many = k in ("tooltip", "detail", "order")
@@ -3576,7 +3581,10 @@ def _charts_in(path, doc) -> tuple[list, list[dict]]:
         return specs, found
     if not isinstance(doc, dict):
         return no(f"the file holds {_held(doc)}, not a chart")
-    if not any(doc.get(k) for k in VIEW_KEYS):
+    inner = doc
+    while isinstance(inner, dict) and not any(inner.get(k) for k in VIEW_KEYS[:-1]):  # other formats have a "spec" too
+        inner = inner.get("spec")
+    if not inner:
         return no("the object has no mark, layer, concat or spec, so it is no Vega-Lite chart")
     spec, bad = well_formed(doc)
     return [(path, spec)], [dict(f, spec=path) for f in bad]
