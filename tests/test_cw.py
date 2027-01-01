@@ -1955,5 +1955,81 @@ class RatesDoNotAddUp(unittest.TestCase):
         self.assertNotIn("is a sum meant", self.build("region,cases age under 5\nN,10\nN,30\n", y="cases age under 5")[2])
 
 
+class LintOddJson(unittest.TestCase):
+    """cw.py lint on JSON that is no chart, or a chart with parts of the wrong shape."""
+
+    GOOD = {"mark": "bar", "title": "t", "data": {"values": [{"a": "x", "b": 1}]}, "encoding": {"x": {"field": "a", "type": "nominal"}, "y": {"field": "b", "type": "quantitative"}}}
+
+    def lint(self, doc, *extra, raw=None):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "x.json"
+            p.write_bytes(raw if raw is not None else json.dumps(doc).encode())
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = cw.main(["lint", str(p), "--json", "--strict", *extra])
+            return code, [(f["code"], f["message"]) for f in json.loads(out.getvalue())["findings"]] if code != 2 else out.getvalue()
+
+    def test_no_chart_is_a_finding_and_not_clean(self):
+        for doc in (3, "bar", None, True, [], [1, "x"], {}, {"name": "package"}, {"layer": []}):
+            with self.subTest(doc=doc):
+                code, found = self.lint(doc)
+                self.assertEqual((code, [c for c, _ in found]), (1, ["not-a-spec"]), found)
+
+    def test_a_list_of_charts_is_checked_one_by_one(self):
+        bad = json.loads(json.dumps(self.GOOD))
+        bad["encoding"]["y"]["scale"] = {"domain": [5, 11]}
+        bad["data"]["values"] = [{"a": "x", "b": 10}, {"a": "y", "b": 11}]
+        code, found = self.lint([self.GOOD, bad, 7])
+        codes = [c for c, _ in found]
+        self.assertEqual(code, 1)
+        self.assertEqual([c for c in codes if c in ("list-of-specs", "lie-factor", "not-a-spec")], ["list-of-specs", "not-a-spec", "lie-factor"])
+
+    def test_a_part_of_the_wrong_shape_is_named_and_the_rest_checked(self):
+        for path, value, name in ((("encoding",), ["x"], "encoding is a list of 1"), (("encoding", "x"), 3, "encoding.x is the number 3"),
+                                  (("encoding", "x", "field"), ["a"], "encoding.x.field is a list"), (("encoding", "y", "scale"), "log", "encoding.y.scale is the text 'log'"),
+                                  (("encoding", "tooltip"), ["a"], "encoding.tooltip entry 0 is the text 'a'"), (("data",), True, "data is true"),
+                                  (("data", "values"), 5, "data.values is the number 5"), (("mark",), ["bar"], "mark is a list"), (("config",), [], "config is a list of 0"),
+                                  (("encoding", "x"), [{"field": "a"}], "encoding.x is a list of 1"), (("encoding", "x", "type"), 5, "encoding.x.type is the number 5"),
+                                  (("encoding", "x", "axis"), "none", "encoding.x.axis is the text 'none'"), (("encoding", "x", "scale"), {"range": 5}, "encoding.x.scale.range is the number 5"),
+                                  (("encoding", "x", "scale"), {"type": ["log"]}, "encoding.x.scale.type is a list"), (("mark",), {"type": 5}, "mark.type is the number 5"),
+                                  (("resolve",), 5, "resolve is the number 5"), (("resolve",), {"scale": 5}, "resolve.scale is the number 5"),
+                                  (("spec",), {"mark": "bar", "encoding": 5}, "spec.encoding is the number 5"), (("layer",), ["x"], "layer entry 0 is the text 'x'"), (("layer",), [{"mark": "text", "encoding": {"text": 1}}], "layer[0].encoding.text is the number 1")):
+            doc = json.loads(json.dumps(self.GOOD))
+            del doc["title"]
+            box = doc
+            for k in path[:-1]:
+                box = box[k]
+            box[path[-1]] = value
+            for extra in ((), ("--dashboard",)):
+                with self.subTest(path=path, extra=extra):
+                    code, found = self.lint(doc, *extra)
+                    self.assertEqual(code, 1)
+                    self.assertEqual([m.startswith(name) for c, m in found if c == "malformed"], [True], found)
+                    if path != ("mark",) or isinstance(value, dict):  # without a mark there is nothing to give a title to
+                        self.assertIn("missing-chart-title", [c for c, _ in found])
+
+    def test_right_but_unusual_parts_are_quiet(self):
+        doc = json.loads(json.dumps(self.GOOD))
+        doc["encoding"]["x"] = {"field": {"repeat": "column"}, "type": "nominal", "axis": None}
+        doc["encoding"]["color"] = None
+        doc["encoding"]["y"].update(axis=False)
+        doc["data"]["values"] = [{"a": ["x"], "b": {"c": 1}}, [1, 2], 3]
+        doc["encoding"]["tooltip"] = [{"field": "a"}, {"field": "b"}]
+        self.assertNotIn("malformed", [c for c, _ in self.lint(doc)[1]])
+        nameless = {"vconcat": [dict(self.GOOD, mark={"tooltip": True}), self.GOOD]}
+        self.assertNotIn("mixed-media", [c for c, _ in self.lint(nameless, "--dashboard")[1]])
+
+    def test_many_wrong_parts_are_cut_to_ten(self):
+        found = [m for c, m in self.lint({"layer": [1] * 500 + [self.GOOD]})[1] if c == "malformed"]
+        self.assertEqual((len(found), found[-1]), (11, "490 more parts have the wrong shape"))
+
+    def test_byte_order_mark_is_read_and_other_bytes_are_named(self):
+        self.assertNotEqual(self.lint(None, raw=b"\xef\xbb\xbf" + json.dumps(self.GOOD).encode())[0], 2)
+        for raw in (b"\xff\xfe{", b"[" * 200_000, b""):
+            code, said = self.lint(None, raw=raw)
+            self.assertEqual(code, 2)
+            self.assertIn("cannot read", said)
+
+
 if __name__ == "__main__":
     unittest.main()

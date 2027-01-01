@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20270101-1 · 2027-01-01 · lint reads JSON of any shape (1.15.1)
+- because: a run of our own tools over public files: `cw.py lint` ended in a traceback on a list of charts
+- files: scripts/cw.py (well_formed, _charts_in, cmd_lint, lint_dashboard), tests/test_cw.py (LintOddJson)
+- The rules read a cleaned copy of the spec; a part of the wrong shape is a `malformed` finding, a file without a chart a `not-a-spec` finding, a list is checked chart by chart.
+
 ### C-20261231-1 · 2026-12-31 · Rates are not added up; --weight (1.15.0)
 - because: R-20261231-1
 - files: scripts/cw.py (_check_sum, _weighted, _is_rate, _one_whole, cmd_build), tests/test_cw.py (RatesDoNotAddUp), kb/rules/selection.md (section 4), references/build-and-verify.md

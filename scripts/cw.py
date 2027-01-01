@@ -3465,7 +3465,7 @@ def lint_dashboard(specs: list) -> list[dict]:
                         by_value.setdefault(str(v), {}).setdefault(str(c).lower(), where)
                         by_colour.setdefault(str(c).lower(), {}).setdefault(str(v), where)
                 shape = tuple(sorted((k, e.get("field"), e.get("type")) for k, e in enc.items() if k in ("x", "y") and isinstance(e, dict)))
-                if mark != "text":
+                if mark and mark != "text":
                     marks.setdefault(shape, {}).setdefault(mark, where)
     for f, doms in ramps.items():
         if len(doms) > 1 and (len(set(doms.values())) > 1 or "null" in doms.values()):
@@ -3482,6 +3482,106 @@ def lint_dashboard(specs: list) -> list[dict]:
     return out
 
 
+VIEW_KEYS = ("mark", "layer", "hconcat", "vconcat", "concat", "spec")
+
+
+def _held(v) -> str:
+    return ("null" if v is None else str(v).lower() if isinstance(v, bool) else f"the number {v}" if isinstance(v, (int, float)) else
+            f"the text '{v[:30]}'" if isinstance(v, str) else f"a list of {len(v)}" if isinstance(v, list) else "an object")
+
+
+def well_formed(doc: dict) -> tuple[dict, list[dict]]:
+    """A copy of a Vega-Lite spec that the lint rules can read, and one finding per part that has the wrong shape.
+    A wrong part is left out of the copy. Right but unusual ones stay quiet: null, a repeated field, lists and objects as cells."""
+    out = []
+
+    def take(box, key, kinds, want, at):
+        """The value when it has one of the kinds; else it goes out of the box and into the findings."""
+        v = box.get(key)
+        if v is None or isinstance(v, kinds):
+            return v
+        del box[key]
+        out.append({"level": "fail", "code": "malformed", "message": f"{at}{key} is {_held(v)} where Vega-Lite takes {want}: the chart is not drawn as meant, and the rest was checked without it"})
+
+    def sub(box, key, at):
+        v = take(box, key, dict, "an object", at)
+        if v is not None:
+            box[key] = dict(v)
+        return box.get(key) or {}
+
+    def channel(c, at):
+        c = dict(c)
+        if isinstance(c.get("field"), dict):  # {"repeat": "column"}
+            c["field"] = json.dumps(c["field"])
+        take(c, "field", str, "the name of a column", at)
+        take(c, "type", str, "a word such as quantitative", at)
+        for k in ("axis", "legend"):
+            if c.get(k) is False:  # Vega-Lite takes it for null: none is drawn
+                c[k] = None
+            sub(c, k, at)
+        scale = sub(c, "scale", at)
+        take(scale, "domain", (list, str, dict), "a list", f"{at}scale.")
+        take(scale, "range", (list, str, dict), "a list", f"{at}scale.")
+        take(scale, "type", str, "a word such as log", f"{at}scale.")
+        return c
+
+    def view(s, at=""):
+        s = dict(s)
+        if isinstance(take(s, "mark", (str, dict), "a name or an object", at), dict):
+            s["mark"] = dict(s["mark"])
+            take(s["mark"], "type", str, "the name of a mark", f"{at}mark.")
+        data = sub(s, "data", at)
+        rows = take(data, "values", (list, dict, str), "a list of rows", f"{at}data.")
+        if isinstance(rows, list):
+            data["values"] = [{k: json.dumps(v) if isinstance(v, (list, dict)) else v for k, v in r.items()} if isinstance(r, dict) else
+                              json.dumps(r) if isinstance(r, list) else r for r in rows]
+        sub(s, "config", at)
+        sub(sub(s, "resolve", at), "scale", f"{at}resolve.")
+        enc = sub(s, "encoding", at)
+        for k in list(enc):
+            many = k in ("tooltip", "detail", "order")
+            here = f"{at}encoding.{k}"
+            v = take(enc, k, (dict, list) if many else dict, "an object", f"{at}encoding.")
+            if isinstance(v, dict):
+                enc[k] = channel(v, here + ".")
+            elif v is not None:
+                whole = {i: x for i, x in enumerate(v)}
+                enc[k] = [channel(x, f"{here}[{i}].") for i, x in enumerate(v) if x is not None and take(whole, i, dict, "an object", here + " entry ") is not None]
+        for k in ("layer", "hconcat", "vconcat", "concat"):
+            v = take(s, k, list, "a list of charts", at)
+            if v is not None:
+                whole = {i: x for i, x in enumerate(v)}
+                s[k] = [view(x, f"{at}{k}[{i}].") for i, x in enumerate(v) if x is not None and take(whole, i, dict, "a chart", f"{at}{k} entry ") is not None]
+        if take(s, "spec", dict, "a chart", at) is not None:
+            s["spec"] = view(s["spec"], f"{at}spec.")
+        return s
+
+    clean = view(doc)
+    if len(out) > 10:
+        out[10:] = [{"level": "fail", "code": "malformed", "message": f"{len(out) - 10} more parts have the wrong shape"}]
+    return clean, out
+
+
+def _charts_in(path, doc) -> tuple[list, list[dict]]:
+    """The specs a JSON file holds, each fit to be read, as (name, spec), and what is wrong with its shape."""
+    def no(msg):
+        return [], [{"level": "fail", "code": "not-a-spec", "message": msg + ", so nothing was checked", "spec": path}]
+    if isinstance(doc, list):
+        if not any(isinstance(d, dict) for d in doc):
+            return no(f"the file holds {_held(doc)} without a chart in it")
+        specs, found = [], [{"level": "warn", "code": "list-of-specs", "message": f"the file holds {_held(doc)}: each was checked, but Vega-Lite takes one chart per file", "spec": path}]
+        for i, d in enumerate(doc):
+            s, f = _charts_in(f"{path}[{i}]", d)
+            specs, found = specs + s, found + f
+        return specs, found
+    if not isinstance(doc, dict):
+        return no(f"the file holds {_held(doc)}, not a chart")
+    if not any(doc.get(k) for k in VIEW_KEYS):
+        return no("the object has no mark, layer, concat or spec, so it is no Vega-Lite chart")
+    spec, bad = well_formed(doc)
+    return [(path, spec)], [dict(f, spec=path) for f in bad]
+
+
 def cmd_lint(a):
     specs, found = [], []
     for path in a.spec:
@@ -3496,10 +3596,13 @@ def cmd_lint(a):
                 print(f"{path}: {', '.join(done)}")
             continue
         try:
-            specs.append((path, json.loads(Path(path).read_text(encoding="utf-8"))))
-        except (OSError, json.JSONDecodeError) as e:
+            doc = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError, RecursionError) as e:
             print(f"cannot read {path}: {e}")
             return 2
+        charts, hits = _charts_in(path, doc)
+        specs += charts
+        found += hits
     board = a.dashboard or len(specs) > 1
     for path, spec in specs:
         panels = list(_panels(spec)) if board else [spec]
